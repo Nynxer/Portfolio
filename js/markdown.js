@@ -8,7 +8,8 @@
   const slugify = (s) => String(s).toLowerCase().trim().replace(/\.md$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   // Addresses with a scheme are allowed only for http(s) and mailto; "#", "/" and relative paths have no scheme.
-  const safeUrl = (u) => !/^[a-z][a-z0-9+.-]*:/i.test(u) || /^(https?|mailto):/i.test(u);
+  // Browsers ignore control characters and spaces at the start of an address, so they are dropped before the test.
+  const safeUrl = (u) => { u = String(u).replace(/[\u0000-\u0020\u007f]/g, ""); return !/^[a-z][a-z0-9+.-]*:/i.test(u) || /^(https?|mailto):/i.test(u); };
 
   function inline(s, ctx) {
     const codes = [];

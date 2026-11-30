@@ -9,9 +9,9 @@ NK.blog = (function () {
   const posts = NK.posts || [];
   const root = document.getElementById("vault");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const bySlug = Object.fromEntries(posts.map((p) => [p.slug, p]));
+  const bySlug = Object.assign(Object.create(null), Object.fromEntries(posts.map((p) => [p.slug, p])));   // no prototype: #/blog/constructor is just a missing note
   const ctx = { exists: (s) => !!bySlug[s] };
-  const fmtDate = (d) => { const t = new Date(d + "T00:00:00"); return isNaN(t) ? d : t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
+  const fmtDate = (d) => { const t = new Date(d + "T00:00:00"); return isNaN(t) ? esc(d) : t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
   let built = false, opener = null, onClose = null, onRoute = null, current = null;
 
   function build() {

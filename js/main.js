@@ -45,10 +45,13 @@
   // ---------- simple view ----------
   const simple = $("#simple");
   let simpleOpener = null;
+  // While a full-screen layer (simple view, blog) is open, the page behind it is inert: Tab and screen readers stay in the layer.
+  const behind = [$(".skip"), $(".top"), $("#universe"), $("#session")];
+  const setBehind = (on) => behind.forEach((el) => { if (el) el.inert = on; });
   function renderSimple() {
     const P = D.person, L = D.links;
     simple.innerHTML = `<div class="simple-in">
-      <div class="simple-top"><button type="button" class="pill ghost" id="simple-back">← <span>Back to universe</span></button><button type="button" class="pill ghost" onclick="print()">Print</button></div>
+      <div class="simple-top"><button type="button" class="pill ghost" id="simple-back">← <span>Back to universe</span></button><button type="button" class="pill ghost" id="simple-print">Print</button></div>
       <h1>${esc(P.name)}</h1>
       <p class="lead">${esc(P.role)} · ${esc(P.location)}</p>
       ${P.openTo ? `<p class="lead"><b>${esc(P.openTo)}</b></p>` : ""}
@@ -65,22 +68,23 @@
       <h2>Skills</h2>
       <p>${D.skills.map(esc).join(" · ")}</p>
       ${NK.blogOn ? `<h2>Writing</h2>
-      <ul>${(NK.posts || []).map((p) => `<li class="p"><h3><a href="#/blog/${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.summary)}</p></li>`).join("")}</ul>` : ""}
+      <ul>${(NK.posts || []).map((p) => `<li class="p"><h3><a href="#/blog/${esc(p.slug)}">${esc(p.title)}</a></h3><p>${esc(p.summary)}</p></li>`).join("")}</ul>` : ""}
       <p class="dim" style="margin-top:56px;font-size:12px">Prefer typing? Press <span class="kbd">esc</span> and use the terminal.</p>
     </div>`;
     $("#simple-back").addEventListener("click", () => showSimple(false));
+    $("#simple-print").addEventListener("click", () => window.print());   // a listener, not onclick="": the CSP blocks inline handlers
   }
   function showSimple(on) {
     if (on) {
       if (!simple.innerHTML) renderSimple();
       simpleOpener = document.activeElement;
-      simple.hidden = false; body.style.overflow = "hidden";
+      simple.hidden = false; body.style.overflow = "hidden"; setBehind(true);
       sky.setMotion(false);
       simple.scrollTop = 0; simple.focus();
       setHash("simple");
     } else {
       if (simple.hidden) return;
-      simple.hidden = true; body.style.overflow = "";
+      simple.hidden = true; body.style.overflow = ""; setBehind(false);
       sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion")));
       setHash("");
       (simpleOpener && simpleOpener.focus ? simpleOpener : $("#btn-simple")).focus({ preventScroll: true });
@@ -128,9 +132,10 @@
   term.on("replay", (style) => { setHash(""); note.classList.remove("on"); sky.startIntro(style); });
   // blog (Obsidian-style vault)
   const blog = NK.blog;
-  term.on("blog", (slug) => { term.close(); blog.open(slug); sky.setMotion(false); });
+  const openBlog = (target) => { blog.open(target); setBehind(true); sky.setMotion(false); };
+  term.on("blog", (slug) => { term.close(); openBlog(slug); });
   blog.onRoute((r) => setHash(r));
-  blog.onClose(() => { setHash(""); sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion"))); });
+  blog.onClose(() => { setBehind(false); setHash(""); sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion"))); });
   term.on("game", (how) => { game.start(how); setHash("sling"); });
   term.on("cwd", (cwd, w) => setHash(w ? w.id : ""));
   term.on("close", () => { if (planetOpener && document.body.contains(planetOpener) && planetOpener.classList.contains("planet")) { planetOpener.focus({ preventScroll: true }); } planetOpener = null; });
@@ -194,24 +199,32 @@
     try { history.replaceState(null, "", url); } catch (_) {}
     setTimeout(() => (hashLock = false), 0);
   }
+  // Deep links only navigate: the simple view, the game, the blog, a world, a project, or one of a few read-only pages.
+  // The hash is never run as a command, so a crafted link can't print text in my name, clear the screen or open the mail app.
+  const LINKABLE = ["whoami", "about", "contact", "experience", "skills", "help", "tree"];
   function route() {
     if (hashLock) return false;
     let h = "";
     try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch (_) { return false; }   // a stray "%" in a link
     if (!h) return false;
+    if (game.active() || sky.mode !== "idle") return false;                  // not in the middle of the game, the intro or the easter egg
     if (h === "simple") { showSimple(true); return true; }
-    if (h === "sling") { game.start("terminal"); return true; }
+    if (!simple.hidden) showSimple(false);
     if ((h === "blog" || h.startsWith("blog/")) && !NK.blogOn) { setHash(""); return false; }
     if (h === "blog" || h.startsWith("blog/")) {
       const rest = h.slice(5);
-      blog.open(rest.startsWith("tag/") ? { tag: rest.slice(4) } : rest || null); sky.setMotion(false);
+      openBlog(rest.startsWith("tag/") ? { tag: rest.slice(4) } : rest || null);
       return true;
     }
+    if (blog.isOpen()) blog.close();
+    if (h === "sling") { game.start("terminal"); return true; }
     const parts = h.split("/");
-    if (parts.length === 2) { term.run(`cd ~/universe/${parts[0]} && cat ${parts[1]}`); return true; }
-    if (term.resolveLoose(parts[0])) { term.run(`cd ${parts[0]} && ls`); return true; }
-    term.run(parts[0]);
-    return true;
+    const r = parts.length <= 2 && parts.every((x) => /^[\w.& -]{1,40}$/.test(x)) ? term.resolveLoose(parts.length === 2 ? `~/universe/${parts[0]}/${parts[1]}` : parts[0]) : null;
+    if (r && r.kind === "project") { term.run(`cd ~/universe/${r.world.id} && cat ${r.project.id}`); setHash(r.world.id + "/" + r.project.id); return true; }
+    if (r && r.kind === "world") { term.run(`cd ${r.world.id} && ls`); return true; }
+    if (parts.length === 1 && LINKABLE.includes(parts[0])) { term.run(parts[0]); return true; }
+    setHash("");                                                              // unknown link: just the home page
+    return false;
   }
   window.addEventListener("hashchange", route);
 

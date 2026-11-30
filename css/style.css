@@ -178,7 +178,10 @@ body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
 .term-status .k{color:var(--cyan)}
 .term-status .hot-t{color:var(--ember)}
 body.staged .term-status{display:block!important;font-size:13px}
-.term-form{display:flex;align-items:center;gap:10px;height:40px;padding:0;border:0;background:none}
+.term-form{display:flex;align-items:center;gap:10px;height:40px;padding:0;border:0;background:none;container-type:inline-size}
+/* A narrow prompt gives its width to the typing area: first the user name goes, then the middle of the path (~/automation$). */
+@container (max-width:600px){.term-ps .p-user,.term-ps .p-user+.p-dim{display:none}}
+@container (max-width:440px){.term-ps .p-mid{display:none}}
 .term-ps{white-space:nowrap;font-size:14px;color:var(--text-4);flex:none;display:flex}
 .term-ps .c-path,.ln.cmd .c-path{color:var(--cyan)}
 .term-ps .c-path{font-weight:400}

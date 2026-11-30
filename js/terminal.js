@@ -21,10 +21,11 @@ NK.term = (function () {
   const BLOG = !!NK.blogOn;
   const posts = () => (BLOG && NK.posts) || [];
   const postBy = (q) => { q = String(q || "").toLowerCase().replace(/\.md$/, ""); return posts().find((p) => p.slug === q || p.title.toLowerCase() === q); };
-  const FILES = {
+  // No prototype on the lookup tables (FILES, C, the `open` map): typing "constructor" or "__proto__" must not find Object's own members.
+  const FILES = Object.assign(Object.create(null), {
     "about.txt": "whoami", "contact.txt": "contact", "experience.txt": "experience",
     "skills.txt": "skills", "resume.pdf": "resume"
-  };
+  });
   let cwd = [];                                   // [] = ~, ["universe"], ["universe", worldId]
   const pathStr = (p) => "~" + (p.length ? "/" + p.join("/") : "");
   const worldBy = (q) => {
@@ -113,7 +114,7 @@ NK.term = (function () {
     if (photos) return;
     photos = "loading";
     const load = (src, done) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => { photos = "failed"; document.dispatchEvent(new Event("nk:photos")); }; document.head.appendChild(s); };
-    load("js/figure.js?v=1.11.1", () => load("js/photos.js?v=1.11.1", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
+    load("js/figure.js?v=1.11.2", () => load("js/photos.js?v=1.11.2", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
   }
   function drawFigs(root) {
     root.querySelectorAll("canvas.dotfig:not([data-done])").forEach((c) => {
@@ -145,7 +146,7 @@ NK.term = (function () {
   const text = (s, cls) => print(esc(s), cls);
 
   // ---------- commands ----------
-  const C = {};
+  const C = Object.create(null);
   const def = (names, desc, run, opts) => { names.split(" ").forEach((n, i) => (C[n] = { name: names.split(" ")[0], desc, run, alias: i > 0, ...(opts || {}) })); };
 
   def("help ? man", "list commands (help <cmd> for one)", (a) => {
@@ -218,7 +219,7 @@ NK.term = (function () {
 
   def("open xdg-open start", "open a link: resume, github, linkedin, email", (a) => {
     const k = String(a[0] || "").toLowerCase().replace(/\.(pdf|txt|md)$/, "");
-    const map = { resume: "resume", cv: "resume", github: "github", gh: "github", linkedin: "linkedin", email: "email", mail: "email" };
+    const map = Object.assign(Object.create(null), { resume: "resume", cv: "resume", github: "github", gh: "github", linkedin: "linkedin", email: "email", mail: "email" });
     if (map[k]) { const l = D.links[map[k]]; text(`opening ${l.label} …`, "dim"); window.open(l.url, map[k] === "email" ? "_self" : "_blank", "noopener"); return; }
     if (!a[0]) return text("open: what? try open resume", "err");
     const r = resolveLoose(a[0]);
@@ -355,7 +356,8 @@ NK.term = (function () {
     const w = cwd[1] ? worldBy(cwd[1]) : null, wi = w ? worlds.indexOf(w) : -1;
     if (prevW >= 0 && prevW !== wi) NK.sky.regrow(prevW);
     if (wi >= 0 && wi !== prevW) NK.sky.burst(wi);
-    psCwd.textContent = pathStr(cwd);
+    // inside a world the middle of the path is wrapped, so a narrow prompt can drop it (~/automation$) and leave room to type
+    psCwd.innerHTML = cwd.length === 2 ? `~/<span class="p-mid">${esc(cwd[0])}/</span>${esc(cwd[1])}` : esc(pathStr(cwd));
     title.textContent = pathStr(cwd);
     renderChips();
     hooks.cwd && hooks.cwd(cwd, w);
@@ -384,9 +386,23 @@ NK.term = (function () {
   const isOpen = () => scrollY > 40;
 
   // ---------- run ----------
-  const hist = (() => { try { return JSON.parse(localStorage.getItem("nk.hist") || "[]"); } catch (_) { return []; } })();
+  const hist = (() => { try { const h = JSON.parse(localStorage.getItem("nk.hist") || "[]"); return Array.isArray(h) ? h.filter((x) => typeof x === "string").slice(-60) : []; } catch (_) { return []; } })();
   let hi = hist.length;
   function tokenize(s) { return (s.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((t) => t.replace(/^["']|["']$/g, "")); }
+  // "a && b ; c" → ["a", "b", "c"], but not inside quotes: echo "a; b" stays one command
+  function splitCmds(line) {
+    const parts = []; let cur = "", q = "";
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) { if (ch === q) q = ""; cur += ch; continue; }
+      if ((ch === '"' || ch === "'") && line.indexOf(ch, i + 1) !== -1) { q = ch; cur += ch; continue; }
+      if (ch === ";") { parts.push(cur); cur = ""; continue; }
+      if (ch === "&" && line[i + 1] === "&") { parts.push(cur); cur = ""; i++; continue; }
+      cur += ch;
+    }
+    parts.push(cur);
+    return parts.map((s) => s.trim());
+  }
 
   function run(line, opts) {
     opts = opts || {};
@@ -399,7 +415,7 @@ NK.term = (function () {
       if (opts.history !== false) { if (hist[hist.length - 1] !== line) hist.push(line); if (hist.length > 60) hist.shift(); hi = hist.length; try { localStorage.setItem("nk.hist", JSON.stringify(hist)); } catch (_) {} }
       lastCmd = p; follow();
     }
-    for (const part of line.split(/\s*&&\s*|\s*;\s*/)) {
+    for (const part of splitCmds(line)) {
       const [cmd, ...args] = tokenize(part);
       if (!cmd) continue;
       const c = C[cmd.toLowerCase()];
