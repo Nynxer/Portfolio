@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.12 (30 Nov 2026): zen home screen
+One thing holds the eye at a time. Nothing was removed; the secondary text now appears when you reach for it.
+- The two `#` hint lines above the prompt are gone; the prompt's placeholder carries the hint ("click a world, or type help")
+- The keyboard tips (tab, ↑, esc) are hidden at rest and fade in once you type or scroll into the log
+- Worlds show only their name; the project count moved to the status line you get when you hover or focus a world
+- `./hello` dims once the intro has run, so the headline leads
+- Touch: only the first chip is outlined, the rest are plain
+- Header and both bio lines are unchanged
+- New link preview image
+
 ## v1.11.2 (30 Nov 2026): QA and security pass
 Security
 - Links can no longer run terminal commands. A `#/…` link used to be typed into the terminal as-is, so a crafted link could print text as if I'd written it (`#/clear && echo …`), open the visitor's mail app (`#/hire`) or pop the résumé tab. Links now only navigate: a world, a project, `whoami`, `contact`, `experience`, `skills`, `help`, `tree`, the simple view, the game, the blog. Anything else opens the home page

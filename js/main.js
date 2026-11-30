@@ -105,11 +105,13 @@
     setTimeout(() => { term.type(`cd ~/universe/${w.id} && ls`); term.focusSoft(); }, wait);
   });
   sky.on("hover", (w) => {
-    term.setStatus(w ? `<b>${esc(w.name)}</b>${esc(w.tagline)} <span class="dim"> · </span><span class="k">cd ${esc(w.id)}</span>` : "");
+    const n = w ? w.projects.length : 0;   // the project count lives here now, not inside the world at rest
+    term.setStatus(w ? `<b>${esc(w.name)}</b>${n} project${n === 1 ? "" : "s"} <span class="dim"> · </span>${esc(w.tagline)} <span class="dim"> · </span><span class="k">cd ${esc(w.id)}</span>` : "");
     const i = term.input;
     i.placeholder = w ? `cd ${w.id}` : defaultPH();
   });
-  const defaultPH = () => (matchMedia("(pointer:coarse)").matches ? "tap below, or type" : "type a command…  try ls");
+  // the one hint at rest: it replaces the two "#" lines that used to sit above the prompt
+  const defaultPH = () => (!matchMedia("(pointer:coarse)").matches ? "click a world, or type help" : innerWidth < 360 ? "tap a world, or type" : "tap a world, or type help");
   term.input.placeholder = defaultPH();
 
   // pendulum feedback + the hidden game
@@ -232,7 +234,6 @@
   sky.init();
   sky.on("ready", () => {
     note.classList.add("on");
-    if (!term.isOpen()) term.motd();
     if (!route() && matchMedia("(pointer:fine)").matches && !document.activeElement.matches("button,a")) term.focus();
   });
   const seen = store.get("nk.seen");

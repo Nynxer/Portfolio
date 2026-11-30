@@ -98,7 +98,8 @@ button,.planet,label[for]{cursor:pointer}
 .session{position:relative;z-index:3;pointer-events:none;padding:var(--hero-top) 0 0 var(--hero-x);width:min(calc(var(--hero-x) + 720px),56vw)}
 .hero{position:relative;pointer-events:none;padding-bottom:clamp(36px,6vh,56px)}   /* the pendulum hangs among the worlds now, not under the colon */
 .hero,.headline,.spark,.prompt{-webkit-user-select:none;user-select:none}
-.prompt{margin:0 0 20px;font-size:clamp(12px,1vw,14px);color:var(--text-4);min-height:1.6em}
+.prompt{margin:0 0 20px;font-size:clamp(12px,1vw,14px);color:var(--text-4);min-height:1.6em;transition:opacity .8s}
+body:not(.intro) .hero .prompt{opacity:.4}                     /* zen: once ./hello has run, it steps back and the headline leads */
 .p-user{color:var(--orange)} .p-dim{color:var(--text-4)}
 /* the two lines slide open between the name and the swing line once the intro has played */
 /* "Doors": the two lines always hold their space; before they're revealed the name slides down
@@ -142,8 +143,6 @@ body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
 .planet .ring{position:absolute;inset:0;border-radius:50%;transition:box-shadow .15s}
 .planet .gl{display:none}
 .planet .lbl{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:84%;transition:opacity .18s}   /* --d = the circle's diameter (set by sky.js), so the label always fits inside */
-.planet .cnt{font-size:clamp(8px,calc(var(--d,120px)*.075),10px);line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);white-space:nowrap}
-.planet.hot .cnt{color:var(--ember)}
 .planet .name{font-size:clamp(10px,calc(var(--d,120px)*.112),16px);font-weight:700;line-height:1.2;color:var(--white);text-shadow:0 0 10px var(--void),0 0 3px var(--void)}
 .planet.lit .lbl,.planet.gone .lbl,.planet.forming .lbl{opacity:0}
 .planet.forming{pointer-events:none}
@@ -165,13 +164,14 @@ body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
 .term-out{font-size:14px;line-height:1.7;padding-right:8px}
 .term-out:empty{display:none}
 .term-out:not(:empty){padding-bottom:18px}
-.ln.motd{color:var(--text-4)}
-.ln.motd+.ln.motd{margin-top:0}
 .term-dock{position:sticky;bottom:0;padding:4px 0 calc(env(safe-area-inset-bottom) + 20px)}
 .term-dock::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--hero-x));right:-40px;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(4,6,10,0),rgba(4,6,10,.94) 34px);opacity:0;transition:opacity .25s;pointer-events:none}
 .term-dock.stuck::before{opacity:1}          /* only while the prompt is pinned over output (sky.js-free: IntersectionObserver in main.js) */
 .term-end{display:block;height:1px}
 .term-status{margin:2px 0 0;text-align:left;font-size:11px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.6em}
+/* Zen: the keyboard tips appear once you type or scroll into the log; at rest the prompt stands alone */
+.term-status.idle{transition:opacity .3s}
+body:not(.scrolled) .term:not(.typing) .term-status.idle{opacity:0}
 .term-status .kbd{font-size:10px;padding:2px 4px;margin:0 4px 0 0}
 .term-status .kbd:not(:first-child){margin-left:10px}
 .term-status b{color:var(--text-2);font-weight:700;margin-right:10px}
@@ -202,6 +202,7 @@ body.staged .term-status{display:block!important;font-size:13px}
 .chips::-webkit-scrollbar{display:none}
 @media (pointer:coarse){.chips{display:flex}}
 .chip{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;font-size:12px;color:var(--text-2);background:rgba(6,11,16,.85);white-space:nowrap}
+.chip:not(.hl){border-color:transparent}                         /* zen: one outlined chip, the rest are plain */
 .chip.hl{color:var(--cyan);border-color:rgba(95,243,255,.4)}
 .chip.m-only{display:none}
 @media (max-width:400px){.chip.m-only{display:inline-block}}
@@ -436,7 +437,6 @@ html.gaming .session{visibility:hidden}
   .headline .dm{--dot:2.5px}
   .spark{font-size:clamp(13px,3.9vw,16px);margin-top:22px}
   .prompt{margin-bottom:12px;font-size:12px}
-  .planet .cnt{display:none}
   .term-form{height:46px}
   .chips{gap:6px;padding-top:10px}
   .chip:first-child{margin-left:auto}.chip:last-child{margin-right:auto}
@@ -460,7 +460,6 @@ html.gaming .session{visibility:hidden}
   .universe{position:absolute;left:0;right:0;top:0;bottom:auto;height:100dvh;min-height:620px}   /* sky.js makes it taller when the worlds need it */
   .hero{padding-bottom:0}
   /* worlds: the symbol inside the circle, the name under it (like an app grid); the whole thing is the tap target */
-  .planet .cnt{display:none}
   .planet .gl{display:block;font:700 15px/1 var(--mono);letter-spacing:.02em;color:var(--cyan);transition:opacity .18s}
   .planet.hot .gl{color:var(--ember)}
   .planet.lit .gl,.planet.gone .gl,.planet.forming .gl{opacity:0}
@@ -468,7 +467,6 @@ html.gaming .session{visibility:hidden}
   .planet .name{font-size:12px;line-height:1.25}
   .planet.lit .lbl{opacity:1}
   /* the first screen is the hero and the worlds; the prompt and chips are a solid bar at the bottom */
-  .ln.motd{display:none}
   .term{padding-bottom:calc(env(safe-area-inset-bottom) + 122px)}
   .term-dock{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:4px 20px calc(env(safe-area-inset-bottom) + 12px);background:var(--void);border-top:1px solid var(--line-2)}
   .term-dock::before{display:none}
@@ -496,7 +494,6 @@ html.gaming .session{visibility:hidden}
   .bio{display:none}
   .spark{margin-top:12px;font-size:14px}
   .term-status,.chips{display:none!important}
-  .planet .cnt{display:none}
   .planet .name{font-size:11px}
   .term-dock{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
