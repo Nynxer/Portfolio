@@ -99,54 +99,33 @@ NK.term = (function () {
     p.className = "ln" + (cls ? " " + cls : ""); p.dataset.g = grp;
     p.innerHTML = html;
     out.appendChild(p);
-    if (html.includes("dotpic")) drawPics(p);
     if (html.includes("dotfig")) drawFigs(p);
     follow();
     return p;
   }
 
-  // ---------- dot-matrix photos (dev mode only: main.js loads js/photos.js when NK.dev) ----------
-  // Wide screens: the photo appears in the background dots at the hub (sky.showPhoto). Phones: inline, left of the text.
-  let wantPic = "";
-  const photo = (key, label) => {
-    if (!NK.dev) return "";
-    wantPic = key;
-    if (NK.photos && NK.sky && NK.sky.showPhoto(key)) return "";
-    if (!NK.photos && !matchMedia("(max-width:760px), (orientation:portrait)").matches) {   // photos still loading: try the sky once they arrive
-      document.addEventListener("nk:photos", () => { if (wantPic === key) NK.sky.showPhoto(key); }, { once: true });
-      return "";
-    }
-    return `<canvas class="dotpic" data-pic="${esc(key)}" role="img" aria-label="${esc(label)}"></canvas>`;
-  };
-  // project figures: a labelled dot-matrix photo under the project text (js/figure.js, dev mode)
+  // figures: a labelled dot-matrix photo in the output (js/figure.js).
+  // data-fig="world/project" for a project, "@key" for D.person[key] (whoami's photo, the easter egg)
+  const figTag = (ref) => `<canvas class="dotfig" role="img" data-fig="${esc(ref)}"></canvas>`;
+  // js/figure.js + js/photos.js (~95 KB gzipped) are fetched only when the first figure is shown
+  let photos = null;   // null = not asked yet, "loading", "ok", "failed"
+  function loadPhotos() {
+    if (photos) return;
+    photos = "loading";
+    const load = (src, done) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => { photos = "failed"; document.dispatchEvent(new Event("nk:photos")); }; document.head.appendChild(s); };
+    load("js/figure.js?v=1.11", () => load("js/photos.js?v=1.11", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
+  }
   function drawFigs(root) {
     root.querySelectorAll("canvas.dotfig:not([data-done])").forEach((c) => {
-      if (!NK.figure || !NK.photos) { document.addEventListener("nk:photos", () => drawFigs(root), { once: true }); return; }
-      const [wid, pid] = c.dataset.fig.split("/"), w = worldBy(wid), pr = w && w.projects.find((q) => q.id === pid);
+      if (!NK.figure || !NK.photos) {
+        if (photos === "failed") { c.remove(); return; }
+        loadPhotos(); document.addEventListener("nk:photos", () => drawFigs(root), { once: true }); return;
+      }
+      const ref = c.dataset.fig, [wid, pid] = ref.split("/"), w = worldBy(wid), pr = w && w.projects.find((q) => q.id === pid);
+      const fig = ref[0] === "@" ? D.person[ref.slice(1)] : pr && pr.figure;
       c.dataset.done = "1";
-      if (!pr || !NK.figure.render(c, pr.figure, Math.min(640, (c.parentElement || out).clientWidth || 360))) c.remove();
+      if (!fig || !NK.figure.render(c, fig, Math.min(640, (c.parentElement || out).clientWidth || 360))) c.remove();
       follow();
-    });
-  }
-  function drawPics(root) {
-    root.querySelectorAll("canvas.dotpic:not([data-done])").forEach((c) => {
-      const d = NK.photos && NK.photos[c.dataset.pic];
-      if (!d) { if (NK.photos) c.remove(); else document.addEventListener("nk:photos", () => drawPics(root), { once: true }); return; }
-      c.dataset.done = "1";
-      const cell = d.w > 60 ? 5 : 6, dot = Math.round(cell * 0.72), dpr = Math.min(2, window.devicePixelRatio || 1);
-      c.width = d.w * cell * dpr; c.height = d.h * cell * dpr;
-      c.style.width = d.w * cell + "px";
-      const g = c.getContext("2d"); g.scale(dpr, dpr);
-      const px = atob(d.px), order = [];
-      for (let i = 0; i < d.w * d.h; i++) if (px.charCodeAt(3 * i) | px.charCodeAt(3 * i + 1) | px.charCodeAt(3 * i + 2)) order.push(i);
-      for (let i = order.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
-      const put = (i) => {
-        g.fillStyle = `rgb(${px.charCodeAt(3 * i)},${px.charCodeAt(3 * i + 1)},${px.charCodeAt(3 * i + 2)})`;
-        g.fillRect((i % d.w) * cell + (cell - dot) / 2, ((i / d.w) | 0) * cell + (cell - dot) / 2, dot, dot);
-      };
-      if (reduced) return order.forEach(put);
-      let k = 0; const step = Math.ceil(order.length / 36);   // ~0.6 s: the dots light up in random order
-      (function frame() { for (const e = Math.min(order.length, k + step); k < e; k++) put(order[k]); if (k < order.length) requestAnimationFrame(frame); })();
     });
   }
   // CLI scrolling: the page scrolls down so the newest command sits just under the header,
@@ -229,7 +208,7 @@ NK.term = (function () {
     if (r.kind === "post") { text(`opening ${r.post.title} …`, "dim"); hooks.blog && hooks.blog(r.post.slug); return; }
     if (r.kind !== "project") return text(`cat: ${a[0]}: Is a directory — try cd ${a[0]}`, "err");
     const { project: p, world: w } = r;
-    print(`<p class="o-kicker">${esc(w.name)} / ${esc(p.id)}.md</p><h2 class="o-title">${esc(p.title)}</h2><p class="o-body">${esc(p.summary)}</p>${p.figure && NK.dev ? `<canvas class="dotfig" role="img" data-fig="${esc(w.id + "/" + p.id)}"></canvas>` : ""}<p class="o-list g" style="margin:8px 0 0">${p.tags.map(esc).join(" · ")}</p>`);
+    print(`<p class="o-kicker">${esc(w.name)} / ${esc(p.id)}.md</p><h2 class="o-title">${esc(p.title)}</h2><p class="o-body">${esc(p.summary)}</p>${p.figure ? figTag(w.id + "/" + p.id) : ""}<p class="o-list g" style="margin:8px 0 0">${p.tags.map(esc).join(" · ")}</p>`);
     const links = [];
     if (p.paper) links.push(A(p.paper, "read the paper ↗"));
     if (p.repo) links.push(A(p.repo, "source ↗"));
@@ -268,12 +247,19 @@ NK.term = (function () {
     print(lines.join("\n"));
   });
 
-  def("whoami about", "who is Nikhil?", () => {
+  def("whoami about", "who is Nikhil?", (a) => {
+    if (a.some((x) => /^(-r|--?real(ly)?|real(ly)?)$/i.test(x))) return really();
     const P = D.person;
-    print(`<div class="who">${photo("me", P.name)}<div class="who-t"><h2 class="o-title">${esc(P.name)}</h2><p class="o-kicker" style="margin-top:4px">${esc(P.role)} · ${esc(P.location)}</p></div></div><p class="o-body">${esc(P.bio[0])} ${esc(P.bio[1])}</p>${P.openTo ? `<p class="o-body">${openTo(P.openTo)}</p>` : ""}${P.languages ? `<p class="o-body dim">speaks ${esc(P.languages)}</p>` : ""}`);
+    print(`<h2 class="o-title">${esc(P.name)}</h2><p class="o-kicker" style="margin-top:4px">${esc(P.role)} · ${esc(P.location)}</p>${P.figure ? figTag("@figure") : ""}<p class="o-body">${esc(P.bio[0])} ${esc(P.bio[1])}</p>${P.openTo ? `<p class="o-body">${openTo(P.openTo)}</p>` : ""}${P.languages ? `<p class="o-body dim">speaks ${esc(P.languages)}</p>` : ""}`);
     print(`<ul class="o-hl">${P.highlights.map(([a, b]) => `<li><b>${esc(a)}</b> — ${esc(b)}</li>`).join("")}</ul>`);
     print(`<div class="o-actions">${R("ls universe", "projects")}${R("experience")}${R("contact")}${A(D.links.resume.url, "résumé ↗")}</div>`);
   });
+  // easter egg: whoami --really / "who am i really"
+  function really() {
+    const fig = D.person.really;
+    print(`<p class="o-kicker">whoami --really</p>${fig ? figTag("@really") : `<p class="o-body">still me.</p>`}`);
+  }
+  def("who", "", (a) => (/real/i.test(a.join(" ")) ? really() : run("whoami", { echo: false })), { hidden: true });
 
   def("experience exp work", "where I've worked and studied", () => {
     print(`<ul class="o-list">${D.experience.map((e) => `<li><div class="t"><span class="w">${esc(e.role)}</span><span class="dim">${esc(e.org)} · ${esc(e.when)}</span></div><p class="s" style="margin-left:0">${esc(e.what)}</p></li>`).join("")}</ul>`);
@@ -407,7 +393,6 @@ NK.term = (function () {
     line = String(line).trim();
     if (!line) return;
     if (opts.echo !== false) {
-      wantPic = ""; NK.sky && NK.sky.hidePhoto && NK.sky.hidePhoto();   // a new command clears the photo
       dimOld();
       const p = print(`${PS()}${esc(line)}`, "cmd");
       open();

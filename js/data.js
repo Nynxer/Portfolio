@@ -23,6 +23,10 @@ NK.data = {
     role: "Developer & maker",
     location: "Bengaluru → Eindhoven",
     // What I'm looking for — shown by whoami, contact and the simple view.
+    // Dot-matrix photos (js/figure.js + js/photos.js, built by tools/dotpic.py): the photo under the name in `whoami`,
+    // and the easter egg for `whoami --really` / `who am i really`.
+    figure: { photo: "me", caption: "Oudegracht, Utrecht · August 2026" },
+    really: { photo: "me-tiger", caption: "outside :D   ·   inside (°□°;)" },
     openTo: "Open to: thesis & internship roles in the Brainport region (AI, robotics, embedded)",
     // The headline. The last line ends with the colon that becomes the pendulum.
     intro: ["Hello World,", "I'm Nikhil"],
@@ -80,7 +84,7 @@ NK.data = {
   skills: ["Go", "Python", "C++", "Shell", "SQL", "gRPC", "Docker", "MongoDB", "Jenkins", "PyTorch", "OpenCV", "YOLO", "Linux", "CAD", "AutoCAD LISP"],
 
   // Worlds = the planets. `color` is "cyan" or "orange" (orange = hot).
-  // Project fields: repo / demo / paper (links), figure (a labelled photo, dev mode only: see js/figure.js),
+  // Project fields: repo / demo / paper (links), figure (a labelled dot-matrix photo: see js/figure.js),
   // dev: true = shown only in dev mode (localhost or ?dev), hidden on the live site.
   worlds: [
     {

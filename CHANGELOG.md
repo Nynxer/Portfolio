@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.11 (30 Nov 2026)
+- Photos are live: the dot-matrix figures (Inkiniki, `whoami`, the easter egg) now show on the live site, not just in dev mode. `js/figure.js` and `js/photos.js` (~95 KB gzipped) are fetched only when the first figure is shown; if they fail, the text shows without the photo
+- `whoami` shows a big dot-matrix photo (Oudegracht, Utrecht) under the name, drawn like the Inkiniki figure: full colour, about 150 dots wide, background kept and faded at the edges, with a caption
+- The photo no longer forms in the background dots at the hub, and the pendulum stays put while you read `whoami`
+- Easter egg: `whoami --really` (or `who am i really`) shows the tiger photo, captioned "outside :D · inside (°□°;)"
+- Link preview: `img/og.png` (1200×630 hero screenshot) as `og:image`, so LinkedIn and others show a card
+- `tools/dotpic.py`: keeps grids whose original isn't on this machine, and `vignette:x,y` moves the fade's centre
+
 ## v1.10 (25 Nov 2026)
 - New copy for the worlds, from the CV: Automation (was Developer), AI & Robotics, 3D Printing, Tinkering (was Curious Builder), Hackathons. Old names still work in `cd` and links
 - Real projects in the worlds: Motorola job scheduler and audit automation, Dhruva drafting scripts, attendance system, BEL PDF summariser, Inkiniki written up properly

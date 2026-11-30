@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FIGURE — a project photo as a small labelled diagram (dev mode for now).
+   FIGURE — a project photo as a small labelled diagram.
    A dot-matrix photo, dotted leader lines to the parts that matter, an inset
    of what's on the screen, and a one-line caption. Wide: labels in a column to
    the right. Narrow: numbered markers with a legend underneath.
@@ -52,6 +52,19 @@ NK.figure = (function () {
     if (!P) return null;
     const wide = maxW >= 520, labels = fig.labels || [], LH = 15;
     g.font = `11px ${FONT}`;
+    if (!labels.length && !I) {   // just the photo and its caption (whoami)
+      const W = Math.min(maxW, 560), ph = W * P.h / P.w, capLines = wrap(g, fig.caption || "", W);
+      const H = ph + (capLines.length ? 14 + capLines.length * LH : 0);
+      return {
+        W, H,
+        paint(g, rev) {
+          drawDots(g, P, 0, 0, W, rev);
+          if (rev < 1) return;
+          g.font = `11px ${FONT}`; g.textBaseline = "alphabetic"; g.fillStyle = C.dim;
+          capLines.forEach((l, k) => g.fillText(l, 0, ph + 18 + k * LH));
+        }
+      };
+    }
     if (wide) {
       const W = Math.min(maxW, 640), col = 190, pw = W - col - 18, ph = pw * P.h / P.w, x0 = pw + 18;
       // labels, top-down in the right column, each at the height of its anchor (nudged apart)
