@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.11.2 (30 Nov 2026): QA and security pass
+Security
+- Links can no longer run terminal commands. A `#/…` link used to be typed into the terminal as-is, so a crafted link could print text as if I'd written it (`#/clear && echo …`), open the visitor's mail app (`#/hire`) or pop the résumé tab. Links now only navigate: a world, a project, `whoami`, `contact`, `experience`, `skills`, `help`, `tree`, the simple view, the game, the blog. Anything else opens the home page
+- Blog markdown: an address that starts with a control character is checked the way a browser reads it (it could have slipped a `javascript:` link past the filter; the CSP also blocks those)
+
+Fixes
+- Simple view: the Print button did nothing (its inline `onclick` was blocked by the site's own Content Security Policy)
+- Terminal: typing `constructor` or `__proto__` (also `open constructor`, `help constructor`, `cat constructor`) crashed the command or printed nonsense; in dev mode `#/blog/constructor` crashed the blog
+- Phones and small screens: inside a world the prompt left 4 to 12 characters to type in (none at all on a phone held sideways). A narrow prompt now drops the user name, then the middle of the path (`~/ai-robotics$`)
+- A link to a project (`#/ai-robotics/pluto`) kept only the world in the address bar
+- `echo "a; b"` was split at the semicolon inside the quotes
+- Orbit Sling: Ctrl+R (reload) was swallowed as "restart"; a touch the browser cancels no longer leaves the aim stuck
+- Simple view and blog: Tab could reach the hidden page behind them; it is now inert while they are open
+- Link preview: a leftover second `twitter:card` tag overrode the large-image one
+- Saved history that isn't a list no longer breaks the terminal
+- Housekeeping: removed a stray Python cache file from the repo, `sitemap.xml` date, a misplaced comment in `js/data.js`
+
+## v1.11.1 (30 Nov 2026)
+- Fix (phones): tapping "esc quit" in Orbit Sling opened the simple view (or the résumé) instead of leaving the game. The hidden header's buttons were still tappable and sat on top of the quit button; they're now switched off while the game runs, and the quit button sits above the header
+
 ## v1.11 (30 Nov 2026)
 - Photos are live: the dot-matrix figures (Inkiniki, `whoami`, the easter egg) now show on the live site, not just in dev mode. `js/figure.js` and `js/photos.js` (~95 KB gzipped) are fetched only when the first figure is shown; if they fail, the text shows without the photo
 - `whoami` shows a big dot-matrix photo (Oudegracht, Utrecht) under the name, drawn like the Inkiniki figure: full colour, about 150 dots wide, background kept and faded at the edges, with a caption

@@ -13,3 +13,7 @@ BACKLOG.md
 
 # original photos for tools/dotpic.py (only the dot grids are committed)
 photos-src/
+
+# Python bytecode
+__pycache__/
+*.pyc

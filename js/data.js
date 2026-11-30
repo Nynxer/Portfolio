@@ -22,11 +22,11 @@ NK.data = {
     handle: "nikhil",
     role: "Developer & maker",
     location: "Bengaluru → Eindhoven",
-    // What I'm looking for — shown by whoami, contact and the simple view.
     // Dot-matrix photos (js/figure.js + js/photos.js, built by tools/dotpic.py): the photo under the name in `whoami`,
     // and the easter egg for `whoami --really` / `who am i really`.
     figure: { photo: "me", caption: "Oudegracht, Utrecht · August 2026" },
     really: { photo: "me-tiger", caption: "outside :D   ·   inside (°□°;)" },
+    // What I'm looking for — shown by whoami, contact and the simple view.
     openTo: "Open to: thesis & internship roles in the Brainport region (AI, robotics, embedded)",
     // The headline. The last line ends with the colon that becomes the pendulum.
     intro: ["Hello World,", "I'm Nikhil"],

@@ -2,7 +2,7 @@
 // Builds js/posts.js from the Obsidian notes in blog/ (no dependencies).
 //   node tools/build-blog.mjs
 // Skips: templates/, .obsidian/, files starting with "_" and notes with `draft: true`.
-// Run locally, or let .github/workflows/blog.yml run it on every push.
+// Run locally, or let .github/workflows/github-workflow-blog.yml run it on every push.
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

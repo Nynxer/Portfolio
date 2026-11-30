@@ -80,6 +80,7 @@ NK.game = (function () {
     window.addEventListener("pointerdown", pDown, true);
     window.addEventListener("pointermove", pMove, true);
     window.addEventListener("pointerup", pUp, true);
+    window.addEventListener("pointercancel", pCancel, true);
     sky.kick();
   }
 
@@ -88,7 +89,7 @@ NK.game = (function () {
     if (quitBtn) return;
     quitBtn = document.createElement("button");
     quitBtn.type = "button"; quitBtn.className = "pill ghost";
-    quitBtn.style.cssText = "position:fixed;z-index:26;right:16px;top:calc(env(safe-area-inset-top) + 16px);pointer-events:auto";
+    quitBtn.style.cssText = "position:fixed;z-index:34;right:16px;top:calc(env(safe-area-inset-top) + 16px);pointer-events:auto";
     quitBtn.innerHTML = '<span class="kbd">esc</span> quit';
     quitBtn.addEventListener("click", () => stop("quit"));
     document.body.appendChild(quitBtn);
@@ -105,6 +106,7 @@ NK.game = (function () {
     window.removeEventListener("pointerdown", pDown, true);
     window.removeEventListener("pointermove", pMove, true);
     window.removeEventListener("pointerup", pUp, true);
+    window.removeEventListener("pointercancel", pCancel, true);
     sky.planets.forEach((p) => { p.tx = p.sx; p.ty = p.sy; p.tR = p.sR; p.release = true; p.el.classList.remove("off"); });
     sky.mode = "idle";
     sky.resetPendulum();
@@ -157,6 +159,7 @@ NK.game = (function () {
     power = Math.max(0.05, Math.min(1, Math.hypot(dx, dy) / Math.max(120, Math.min(sky.size.W, sky.size.H) * 0.32)));
     sky.kick();
   }
+  function pCancel() { drag = null; document.body.classList.remove("aiming"); }      // the browser took the touch (a system gesture): drop the aim, don't launch
   function pUp() {
     if (!drag) return;
     document.body.classList.remove("aiming");
@@ -168,6 +171,7 @@ NK.game = (function () {
     if (!on) return false;
     const k = e.key;
     if (k === "Escape") { stop("quit"); return true; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;      // browser shortcuts (ctrl+R to reload) are not game keys
     if (st === "won") return false;
     if (k === "r" || k === "R") { st = "aim"; comet = null; say("Reset. Take your time.", 1200); return true; }
     if (st !== "aim") return ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(k);
