@@ -114,7 +114,7 @@ NK.term = (function () {
     if (photos) return;
     photos = "loading";
     const load = (src, done) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => { photos = "failed"; document.dispatchEvent(new Event("nk:photos")); }; document.head.appendChild(s); };
-    load("js/figure.js?v=1.11.2", () => load("js/photos.js?v=1.11.2", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
+    load("js/figure.js?v=1.12", () => load("js/photos.js?v=1.12", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
   }
   function drawFigs(root) {
     root.querySelectorAll("canvas.dotfig:not([data-done])").forEach((c) => {
@@ -137,7 +137,7 @@ NK.term = (function () {
     cancelAnimationFrame(followRaf);
     followRaf = requestAnimationFrame(() => {
       const max = document.documentElement.scrollHeight - innerHeight;
-      if (!lastCmd || !lastCmd.isConnected) return;       // e.g. the motd: nothing was run, don't move
+      if (!lastCmd || !lastCmd.isConnected) return;       // nothing was run yet: don't move
       let top = lastCmd.getBoundingClientRect().top + scrollY - headerSpace();
       top = Math.max(0, Math.min(top, max));
       if (Math.abs(top - scrollY) > 2) window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
@@ -502,6 +502,7 @@ NK.term = (function () {
   function updateGhost() {
     placeCur();
     const v = input.value;
+    term.classList.toggle("typing", !!v);
     if (!v || document.activeElement !== input) { ghost.innerHTML = ""; return; }
     const c = candidates(v)[0];
     ghost.innerHTML = c && c.toLowerCase().startsWith(v.toLowerCase()) && c !== v ? `<span class="typed">${esc(v)}</span>${esc(c.slice(v.length))}` : "";
@@ -555,19 +556,14 @@ NK.term = (function () {
     else { if (!out.children.length) run("help"); open(); input.focus({ preventScroll: true }); }
   });
 
-  function motd() {
-    if (out.children.length) return;
-    print(`<span class="dim"># this portfolio is a terminal: type, or click a world →</span>`, "motd");
-    print(`<span class="dim"># try</span> ${R("ls universe")}<span class="dim">,</span> ${R("whoami")} <span class="dim">or</span> ${R("help")}`, "motd");
-  }
-
   const DEFAULT_STATUS = `<span class="kbd">tab</span> complete <span class="kbd">↑</span> history <span class="kbd">esc</span> back to top`;
-  function setStatus(html) { status.innerHTML = html || DEFAULT_STATUS; }
+  // The keyboard tips are the idle status. At rest (top of the page, nothing typed) they are hidden by the CSS; a real message always shows.
+  function setStatus(html) { status.innerHTML = html || DEFAULT_STATUS; status.classList.toggle("idle", !html); }
   setStatus("");
 
   renderChips();
   return {
-    run, type, open, close, isOpen, focus: () => input.focus({ preventScroll: true }), focusSoft, input, motd, setStatus,
+    run, type, open, close, isOpen, focus: () => input.focus({ preventScroll: true }), focusSoft, input, setStatus,
     get cwd() { return cwd.slice(); }, on: (k, f) => (hooks[k] = f), resolveLoose
   };
 })();

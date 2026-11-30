@@ -160,7 +160,7 @@ NK.sky = (function () {
       b.className = "planet" + (w.color === "orange" ? " hot" : "");
       const n = w.projects.length;
       b.setAttribute("aria-label", `${w.name} — ${n} project${n === 1 ? "" : "s"}. ${w.tagline}`);
-      b.innerHTML = `<span class="ring" aria-hidden="true"></span><span class="gl" aria-hidden="true">${w.glyph.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span><span class="lbl" aria-hidden="true"><span class="cnt">${String(n).padStart(2, "0")} ${n === 1 ? "project" : "projects"}</span><span class="name">${w.name.replace(" & ", " &amp; ")}</span></span>`;
+      b.innerHTML = `<span class="ring" aria-hidden="true"></span><span class="gl" aria-hidden="true">${w.glyph.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span><span class="lbl" aria-hidden="true"><span class="name">${w.name.replace(" & ", " &amp; ")}</span></span>`;
       li.appendChild(b); ul.appendChild(li);
       const p = { w, i, el: b, x: 0, y: 0, R: 60, sx: 0, sy: 0, sR: 60, tx: null, ty: null, tR: null, scale: 0, born: false, lit: 0, gone: false, fly: null, dots: [], phase: i * 1.7 };
       b.addEventListener("pointerenter", () => setHover(i));
