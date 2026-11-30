@@ -88,7 +88,7 @@ NK.game = (function () {
     if (quitBtn) return;
     quitBtn = document.createElement("button");
     quitBtn.type = "button"; quitBtn.className = "pill ghost";
-    quitBtn.style.cssText = "position:fixed;z-index:26;right:16px;top:calc(env(safe-area-inset-top) + 16px);pointer-events:auto";
+    quitBtn.style.cssText = "position:fixed;z-index:34;right:16px;top:calc(env(safe-area-inset-top) + 16px);pointer-events:auto";
     quitBtn.innerHTML = '<span class="kbd">esc</span> quit';
     quitBtn.addEventListener("click", () => stop("quit"));
     document.body.appendChild(quitBtn);

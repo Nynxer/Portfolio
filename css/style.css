@@ -392,6 +392,7 @@ a.wl.unresolved{color:var(--text-3);text-decoration-style:dashed;text-decoration
 .hud-msg .run{pointer-events:auto}
 .hud-help{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);margin:0;color:var(--text-4);font-size:12px;text-align:center;width:min(760px,92vw)}
 .gaming .top,.gaming .term{opacity:0!important;pointer-events:none!important}
+.gaming .top *,.gaming .term *{pointer-events:none!important}   /* links set pointer-events:auto; invisible, they stole the quit tap */
 .gaming .hero{opacity:.1!important}
 .gaming .planet .lbl{opacity:.4}
 .gaming .planet{pointer-events:none}

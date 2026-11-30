@@ -113,7 +113,7 @@ NK.term = (function () {
     if (photos) return;
     photos = "loading";
     const load = (src, done) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => { photos = "failed"; document.dispatchEvent(new Event("nk:photos")); }; document.head.appendChild(s); };
-    load("js/figure.js?v=1.11", () => load("js/photos.js?v=1.11", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
+    load("js/figure.js?v=1.11.1", () => load("js/photos.js?v=1.11.1", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
   }
   function drawFigs(root) {
     root.querySelectorAll("canvas.dotfig:not([data-done])").forEach((c) => {

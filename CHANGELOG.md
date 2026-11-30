@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.11.1 (30 Nov 2026)
+- Fix (phones): tapping "esc quit" in Orbit Sling opened the simple view (or the résumé) instead of leaving the game. The hidden header's buttons were still tappable and sat on top of the quit button; they're now switched off while the game runs, and the quit button sits above the header
+
 ## v1.11 (30 Nov 2026)
 - Photos are live: the dot-matrix figures (Inkiniki, `whoami`, the easter egg) now show on the live site, not just in dev mode. `js/figure.js` and `js/photos.js` (~95 KB gzipped) are fetched only when the first figure is shown; if they fail, the text shows without the photo
 - `whoami` shows a big dot-matrix photo (Oudegracht, Utrecht) under the name, drawn like the Inkiniki figure: full colour, about 150 dots wide, background kept and faded at the edges, with a caption
