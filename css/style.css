@@ -17,6 +17,62 @@
   --cur-text: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='25' viewBox='0 0 17 25'><g fill='%2304060A'><circle cx='3.1' cy='3.1' r='2.25'/><circle cx='5.8' cy='3.1' r='2.25'/><circle cx='11.0' cy='3.1' r='2.25'/><circle cx='13.6' cy='3.1' r='2.25'/><circle cx='8.3' cy='5.8' r='2.25'/><circle cx='8.3' cy='8.3' r='2.25'/><circle cx='8.3' cy='11.0' r='2.25'/><circle cx='8.3' cy='13.6' r='2.25'/><circle cx='8.3' cy='16.1' r='2.25'/><circle cx='8.3' cy='18.8' r='2.25'/><circle cx='3.1' cy='21.3' r='2.25'/><circle cx='5.8' cy='21.3' r='2.25'/><circle cx='11.0' cy='21.3' r='2.25'/><circle cx='13.6' cy='21.3' r='2.25'/></g><circle cx='3.1' cy='3.1' r='1.15' fill='%235FF3FF'/><circle cx='5.8' cy='3.1' r='1.15' fill='%235FF3FF'/><circle cx='11.0' cy='3.1' r='1.15' fill='%235FF3FF'/><circle cx='13.6' cy='3.1' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='5.8' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='8.3' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='11.0' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='13.6' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='16.1' r='1.15' fill='%235FF3FF'/><circle cx='8.3' cy='18.8' r='1.15' fill='%235FF3FF'/><circle cx='3.1' cy='21.3' r='1.15' fill='%235FF3FF'/><circle cx='5.8' cy='21.3' r='1.15' fill='%235FF3FF'/><circle cx='11.0' cy='21.3' r='1.15' fill='%235FF3FF'/><circle cx='13.6' cy='21.3' r='1.15' fill='%235FF3FF'/></svg>") 8 12, text;
 }
 :root[data-accent=lime]{--spice:#C8FF3D} :root[data-accent=violet]{--spice:#9D6BFF}
+/* The other looks' colours live here (their other rules load only when one is on): right from the first frame. */
+:root[data-theme=amber]{
+  --void:#0B0702; --panel:#0F0A03; --void-rgb:11,7,2;
+  --tint:255,200,97; --warm:255,200,97; --light:255,222,150;
+  --cyan:#FFC861; --cyan-deep:#B8842F; --ice:#FFD98A; --white:#FFE3A6;
+  --orange:#E0A03C; --ember:#FFD98A; --amber:#FFD27A; --spice:#FFE3A6;
+  --text-2:#EBB055; --text-3:#CC9237; --text-4:#B8842F;
+}
+:root[data-theme=phosphor]{
+  --void:#030A05; --panel:#050F08; --void-rgb:3,10,5;
+  --tint:166,255,184; --warm:166,255,184; --light:200,255,212;
+  --cyan:#A6FFB8; --cyan-deep:#66AF79; --ice:#BEFFCD; --white:#D2FFDC;
+  --orange:#7FCF93; --ember:#C8FFD4; --amber:#BEFFCD; --spice:#D2FFDC;
+  --text-2:#8BDC9E; --text-3:#70BE83; --text-4:#66AD77;
+}
+:root[data-theme=epaper]{
+  color-scheme:light;
+  --void:#E8E6DF; --panel:#E8E6DF; --void-rgb:232,230,223;
+  --tint:27,27,25; --warm:27,27,25; --light:27,27,25;
+  --cyan:#1B1B19; --cyan-deep:#4E4D49; --ice:#1B1B19; --white:#1B1B19;
+  --orange:#1B1B19; --ember:#1B1B19; --amber:#1B1B19; --spice:#1B1B19;
+  --text-2:#1B1B19; --text-3:#4E4D49; --text-4:#4E4D49;
+  --line:#B4B2AC; --line-2:#B4B2AC;
+}
+:root[data-theme=subpixel]{ --text-4:#739399; --cyan-deep:#33A0B2 }   /* reading greys lifted to 6:1 */
+:root[data-theme=woodblock]:not(.gaming){
+  color-scheme:light;
+  --paper:#efe6d2; --paper-0:rgba(239,230,210,0); --paper-9:rgba(239,230,210,.94);
+  --void:#efe6d2; --panel:#eae0ca;
+  --cyan:#22456b; --cyan-deep:#31514a; --ice:#1c1c1a; --white:#1c1c1a;
+  --orange:#354e2b; --ember:#7c2f14; --amber:#654608;
+  --spice:#97240e; --cur:#c8371f;
+  --text-2:#2b2a26; --text-3:#3f3e37; --text-4:#42413b;
+  --line:rgba(28,28,26,.14); --line-2:rgba(28,28,26,.24); --wash:rgba(28,28,26,.07);
+}
+:root[data-theme=woodblock][data-wood=night]:not(.gaming){
+  color-scheme:dark;
+  --paper:#17243f; --paper-0:rgba(23,36,63,0); --paper-9:rgba(20,32,56,.94);
+  --void:#141f38; --panel:#17243f;
+  --cyan:#b4d0ea; --cyan-deep:#a9c4bc; --ice:#f4ead6; --white:#f7eedc;
+  --orange:#bccf9c; --ember:#ffbfa6; --amber:#f0cf8a;
+  --spice:#ff9a7c; --cur:#f06a48;
+  --text-2:#e9e0cd; --text-3:#d6cfbe; --text-4:#c6c0b2;
+  --line:rgba(241,231,211,.14); --line-2:rgba(241,231,211,.26); --wash:rgba(241,231,211,.09);
+}
+/* the `theme` command's list */
+.th-list{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:max-content max-content max-content max-content;gap:12px 24px;align-items:center}
+.th-list .run{text-decoration:none}
+.th-list .run:hover{text-decoration:underline}
+.th-list li{display:contents}
+.th-list .d{color:var(--text-3)}
+.th-list .on{color:var(--white);font-weight:700}
+.th-sw{display:flex;gap:4px}
+.th-sw i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px var(--line-2)}
+@media (max-width:600px){.th-list{display:block}.th-list li{display:grid;grid-template-columns:max-content max-content 1fr;gap:0 16px;align-items:center;padding:6px 0}.th-list .d{grid-column:2 / -1;grid-row:2;font-size:12px}.th-list .on{grid-column:3;grid-row:1}}
+
 *,*::before,*::after{box-sizing:border-box}
 ::selection{background:rgba(255,61,139,.4);background:color-mix(in srgb,var(--spice) 42%,transparent);color:var(--white)}
 html,body{margin:0;background:var(--void);color:var(--text-2);font:400 15px/1.6 var(--mono);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
@@ -101,27 +157,26 @@ button,.planet,label[for]{cursor:pointer}
 .prompt{margin:0 0 20px;font-size:clamp(12px,1vw,14px);color:var(--text-4);min-height:1.6em;transition:opacity .8s}
 body:not(.intro) .hero .prompt{opacity:.4}                     /* zen: once ./hello has run, it steps back and the headline leads */
 .p-user{color:var(--orange)} .p-dim{color:var(--text-4)}
-/* the two lines slide open between the name and the swing line once the intro has played */
-/* "Doors": the two lines always hold their space; before they're revealed the name slides down
-   and the swing line slides up to close the gap, then both part and the lines unfold from the
-   middle. Transform + clip-path + opacity only: no layout work per frame, smooth on phones. */
-.bio{margin:clamp(16px,2.4vh,24px) 0 0;white-space:nowrap;font-size:clamp(13px,1.05vw,15px);line-height:1.7;color:var(--text-2)}
-.bio-l{opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease-out),transform .7s var(--ease-out);will-change:transform,opacity}
-body.bio-on .bio-l{opacity:1;transform:none;transition-delay:.18s}
-body.bio-on .bio-l.ind{transition-delay:.3s}
-.bio-in{display:flex;flex-direction:column;gap:2px}
-.prompt,.headline,.spark{will-change:transform;backface-visibility:hidden}   /* moved by sky.js, in step with the canvas */
-body:not(.bio-on) .prompt,body:not(.bio-on) .headline{transform:translateY(calc(var(--gap,0px) / 2))}
-body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
+.bio{margin:clamp(24px,3.6vh,32px) 0 0;white-space:nowrap;font-size:16px;line-height:1.5;color:var(--text-2)}
+/* the lines hold their place from the start and only fade in: text never moves once it is on screen */
+.bio-l{display:block;opacity:0;transition:opacity .25s var(--ease-out)}
+body.bio-on .bio-l{opacity:1}
+body.bio-on .bio-l.d1{transition-delay:.05s}
+body.bio-on .bio-l.d2{transition-delay:.1s}
+.bio-in{display:flex;flex-direction:column;gap:12px}
+.bio-open{color:var(--text-3)}
+/* links in the facts read as plain text at rest; the accent and underline come with hover and keyboard focus */
+.bio .run.quiet,.term-status .run.quiet{position:relative;pointer-events:auto;text-align:left;color:inherit;text-decoration-color:transparent}
+.bio .run.quiet::after,.term-status .run.quiet::after{content:"";position:absolute;inset:-4px 0}
+.run.quiet:is(:hover,:focus-visible),.run.quiet:is(:hover,:focus-visible) b{color:var(--spice);text-decoration-color:var(--spice)}
 .bio-short{display:none!important}
-@media (max-width:760px){.bio-short{display:flex!important}}
+.bio-open{display:none}                                   /* wide screens show it under the prompt instead */
+@media (max-width:760px){.bio-short,.bio-open{display:block!important}}
 .bio b{color:var(--white);font-weight:700}
-.bio-l{display:flex;align-items:center;gap:10px}
-.bio-l.ind{padding-left:20px}
-.pin{flex:none;fill:var(--orange);filter:drop-shadow(0 0 3px rgba(255,138,61,.6))}
+.bio abbr{pointer-events:auto;text-decoration:none}          /* reads as plain text; the full name is on hover */
 .headline{margin:0;font:500 clamp(40px,5.6vw,84px)/1.08 var(--mono);letter-spacing:-.01em;color:var(--ice);filter:drop-shadow(0 0 12px rgba(95,243,255,.4));min-height:2.16em}
 .headline .dm{display:block;--dot:3px;-webkit-mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.55) 64%,transparent 72%);mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.55) 64%,transparent 72%)}
-.spark{margin:clamp(28px,4.4vh,44px) 0 0;font-size:clamp(16px,1.5vw,22px);line-height:1.4;color:var(--text-3);white-space:nowrap;min-height:1.4em}
+.spark{margin:clamp(40px,6.3vh,56px) 0 0;font-size:clamp(16px,1.5vw,22px);line-height:1.4;color:var(--text-3);white-space:nowrap;min-height:1.4em}
 .colon{display:inline-block;position:relative;width:.55em;height:1em;vertical-align:-.14em;margin-left:.12em;opacity:0;transition:opacity .2s}
 .colon.on{opacity:1}
 .colon i{position:absolute;left:.12em;width:.24em;height:.24em;border-radius:50%;background:var(--spice);box-shadow:0 0 10px var(--spice)}   /* the colon carries the accent; its spark turns orange on the way to the fire */
@@ -153,8 +208,16 @@ body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
 .bob.on{opacity:1;pointer-events:auto}
 
 .skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0;transition:opacity .6s}
-.intro .skip-hint{opacity:1}
-.intro .top,.intro .term{opacity:0;pointer-events:none}
+.intro.playing .skip-hint{opacity:1}
+.intro .term{opacity:0;pointer-events:none}
+/* if the scripts never arrive, nothing removes `intro`: after 6s the terminal shows itself anyway */
+.intro .term{animation:term-anyway .01s linear 6s forwards}
+@keyframes term-anyway{to{opacity:1;pointer-events:auto}}
+/* coming back: text and worlds arrive together, one soft fade, and nothing inside animates on its own meanwhile */
+body.arriving .universe,body.arriving .session{opacity:0}
+body.arriving *,body.arrived *{transition:none!important}
+body.arrived .universe,body.arrived .session{animation:arrive .4s ease both}
+@keyframes arrive{from{opacity:0}}
 
 /* ---------- terminal ----------
    Not a window: the log and the prompt continue straight after ./hello. The prompt follows the output
@@ -165,13 +228,15 @@ body:not(.bio-on) .spark{transform:translateY(calc(var(--gap,0px) / -2))}
 .term-out:empty{display:none}
 .term-out:not(:empty){padding-bottom:18px}
 .term-dock{position:sticky;bottom:0;padding:4px 0 calc(env(safe-area-inset-bottom) + 20px)}
-.term-dock::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--hero-x));right:-40px;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(4,6,10,0),rgba(4,6,10,.94) 34px);opacity:0;transition:opacity .25s;pointer-events:none}
+.term-dock::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--hero-x));right:-40px;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(4,6,10,0),var(--void) 32px);opacity:0;transition:opacity .25s;pointer-events:none}
 .term-dock.stuck::before{opacity:1}          /* only while the prompt is pinned over output (sky.js-free: IntersectionObserver in main.js) */
 .term-end{display:block;height:1px}
-.term-status{margin:2px 0 0;text-align:left;font-size:11px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.6em}
-/* Zen: the keyboard tips appear once you type or scroll into the log; at rest the prompt stands alone */
-.term-status.idle{transition:opacity .3s}
-body:not(.scrolled) .term:not(.typing) .term-status.idle{opacity:0}
+.term-status{margin:16px 0 0;text-align:left;font-size:11px;line-height:22px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px}   /* one fixed height, so swapping its content moves nothing */
+/* Zen: at rest the slot says what I'm looking for; the keyboard tips take over once you type or scroll into the log */
+.term-status.idle{overflow:visible}
+.st-rest{display:none;font-size:14px;color:var(--text-3)}
+body:not(.scrolled) .term:not(.typing) .term-status .st-rest{display:inline}
+body:not(.scrolled) .term:not(.typing) .term-status .st-tips{display:none}
 .term-status .kbd{font-size:10px;padding:2px 4px;margin:0 4px 0 0}
 .term-status .kbd:not(:first-child){margin-left:10px}
 .term-status b{color:var(--text-2);font-weight:700;margin-right:10px}
@@ -204,8 +269,6 @@ body.staged .term-status{display:block!important;font-size:13px}
 .chip{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;font-size:12px;color:var(--text-2);background:rgba(6,11,16,.85);white-space:nowrap}
 .chip:not(.hl){border-color:transparent}                         /* zen: one outlined chip, the rest are plain */
 .chip.hl{color:var(--cyan);border-color:rgba(95,243,255,.4)}
-.chip.m-only{display:none}
-@media (max-width:400px){.chip.m-only{display:inline-block}}
 .chip:hover{color:var(--white)}
 /* header: once the page has scrolled, text passing under it fades out */
 .top::before{content:"";position:absolute;z-index:-1;inset:0 0 -36px;background:linear-gradient(to bottom,var(--void) 55%,rgba(4,6,10,0));opacity:0;transition:opacity .25s;pointer-events:none}
@@ -242,6 +305,7 @@ body.scrolled .top::before{opacity:1}
 .o-list li{padding:12px 0;border-top:1px solid var(--line)}
 .o-list li:first-child{border-top:0;padding-top:4px}
 .o-list .t{display:flex;gap:14px;align-items:baseline}
+.o-list.xp .t{flex-wrap:wrap;row-gap:0}                       /* a long title keeps its line; the employer goes under it */
 .o-list .n{color:var(--text-4);font-size:12px;min-width:2ch}
 .o-list .t .run{font-weight:700;color:var(--white);text-decoration:none}
 .o-list .t .run:hover{color:var(--spice)}
@@ -286,6 +350,65 @@ body.scrolled .top::before{opacity:1}
 .simple .world-h span{color:var(--text-4);font-size:13px}
 .simple .g{font-size:12px;color:var(--cyan-deep)}
 .links{display:flex;flex-wrap:wrap;gap:10px 24px;margin:20px 0 0}
+
+/* calm vertical rhythm: 12 between name, line and "Open to", 24 to the links, 40 to the highlights, 72 before a section */
+.s-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.simple .s-head h1{margin:0 0 12px}
+.simple .s-line{margin:0 0 12px}
+.simple .s-head .links{margin-top:24px}
+.s-me{flex:none;width:168px;margin-top:8px}                 /* top of the photo = top of the capitals in the name */
+.simple .s-me .dotfig{margin:0}
+.simple .dotfig{max-width:100%;height:auto!important}
+.s-fig{max-width:560px}
+.simple ul.s-hl{margin-top:40px}
+.simple .s-hl li{margin:12px 0 0}
+.simple .s-hl li:first-child{margin-top:0}
+.simple .simple-top{margin-bottom:32px}
+.simple h2{margin:72px 0 16px}
+.simple h3 a{font-size:13px;font-weight:400;margin-left:8px}
+.simple li.p.s-top{padding:20px 0}
+.s-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.s-meta{flex:none;font-size:13px;color:var(--text-4)}
+.simple li.s-more{padding:12px 0;border-top:1px solid var(--line)}
+.simple li.s-more p{margin:2px 0 0;color:var(--text-3)}
+.simple p,.simple li,.simple h3{text-wrap:pretty}
+abbr[title]{text-decoration:none}                       /* plain text; the full name is on hover */
+.s-narrow{display:none}
+@media screen and (max-width:760px){.s-wide{display:none}.s-narrow{display:inline}}
+@media (max-width:600px){.s-me{display:none}.s-row{display:block}.s-meta{display:block;margin-top:4px}
+  .simple .s-head .links{display:grid;grid-template-columns:repeat(2,max-content);gap:0 32px;margin-top:16px}   /* 2 by 2, each a full finger tall */
+  .simple .s-head .links a{display:flex;align-items:center;min-width:44px;min-height:44px}
+}
+
+/* ---------- grep, tour ---------- */
+.grep .t{flex-wrap:wrap;row-gap:0}
+.grep .o-list{margin-top:16px}
+.grep .o-list li:first-child{padding-top:0}
+.grep .o-list .s{margin-left:0}
+.grep p{margin:0}
+.grep-worlds{display:none}
+@media (max-width:760px){.grep .grep-worlds{display:block}}
+mark.hit{background:none;color:var(--spice);font-weight:700}
+.planet.dimmed .lbl{opacity:.35}
+body.touring .term-out,body.touring .term-status,body.touring .chips{display:none!important}
+body.touring .planet{pointer-events:none}
+.tour-cap{margin:16px 0 0;font-size:14px;line-height:1.6;color:var(--text-2)}        /* takes the status line's place, same gap */
+.tour-cap p{margin:0 0 12px;min-height:3.2em}
+.tour-stop{display:none}
+.tour-cap b{display:block;color:var(--white)}
+/* phones: the caption is exactly as tall as the chip row it replaces, so no world is covered */
+@media (max-width:760px){
+  body.touring .term-open{display:none}
+  .tour-cap{width:100%;height:44px;margin:0;display:grid;grid-template-columns:1fr max-content max-content;column-gap:12px;align-content:center;align-items:center;font-size:13px;line-height:20px;white-space:nowrap}
+  .tour-cap p{display:contents}
+  .tour-cap b{grid-column:1;grid-row:1}
+  .tour-cap .tl{grid-column:1 / -1;grid-row:2;overflow:hidden;text-overflow:ellipsis}
+  .tour-dots{grid-column:2;grid-row:1}
+  .tour-stop{display:block;grid-column:3;grid-row:1;font-size:11px;color:var(--text-4)}
+}
+.tour-dots{display:flex;gap:8px}
+.tour-dots i{width:6px;height:6px;border:1px solid var(--text-4)}
+.tour-dots i.on{background:var(--spice);border-color:var(--spice)}
 
 /* ---------- blog: Obsidian-style vault ---------- */
 .vault{position:fixed;inset:0;z-index:40;background:#070B10;color:var(--text-2)}
@@ -395,6 +518,15 @@ a.wl.unresolved{color:var(--text-3);text-decoration-style:dashed;text-decoration
 .hud-msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);margin:0;color:var(--white);font-size:15px;text-align:center;width:min(560px,90vw)}
 .hud-msg .run{pointer-events:auto}
 .hud-help{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);margin:0;color:var(--text-4);font-size:12px;text-align:center;width:min(760px,92vw)}
+/* daily result: a quiet card in the middle of the board */
+.hud-msg.card{font-size:13px;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(440px,calc(100vw - 32px));padding:24px;background:var(--void);border:1px solid var(--line-2);border-radius:12px;pointer-events:auto}
+.hud-msg.card .pill{pointer-events:auto}
+.hud-msg.card .dim{font-size:13px;color:var(--text-3)}
+.hud.done .hud-help{visibility:hidden}
+.gaming.done .planet .lbl{opacity:0}
+.hud-msg .sq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.hud-msg .sq i{width:12px;height:12px;border:1px solid var(--text-3)}
+.hud-msg .sq i.hit{background:var(--orange);border-color:var(--orange)}
 .gaming .top,.gaming .term{opacity:0!important;pointer-events:none!important}
 .gaming .top *,.gaming .term *{pointer-events:none!important}   /* links set pointer-events:auto; invisible, they stole the quit tap */
 .gaming .hero{opacity:.1!important}
@@ -422,25 +554,23 @@ html.gaming .session{visibility:hidden}
   .socials{margin:0}
   #nav-email{display:none}                       /* email lives in `contact` + the chips */
   #nav-resume{white-space:nowrap}
-  .session{width:auto;padding:calc(env(safe-area-inset-top) + 86px) 20px 0}
-  .screen{min-height:max(calc(100dvh - env(safe-area-inset-top) - 86px - 170px),370px)}   /* ends just under the lowest world (sky.js: y1 = H - 178) */
+  .session{width:auto;padding:calc(env(safe-area-inset-top) + 80px) 20px 0}
+  .hero .prompt{display:none}                    /* no ./hello line on phones: air above the headline instead */
+  .screen{min-height:max(calc(100vh - env(safe-area-inset-top) - 86px - 170px),370px);min-height:max(calc(100dvh - env(safe-area-inset-top) - 86px - 170px),370px)}   /* ends just under the lowest world (sky.js: y1 = H - 178) */
   .hero{padding-bottom:0}
   .term-dock::before{left:-20px;right:-20px}
   /* mobile: one column, one idea per row, generous spacing */
-  .bio{font-size:clamp(11px,3.3vw,12.5px)}
-  .bio{margin-top:14px}
-  .bio-l{gap:8px}.bio-l.ind{padding-left:18px}
+  .bio{font-size:clamp(11px,3.6vw,14px);margin-top:20px}
+  .bio-in{gap:8px}
+  .bio-open{margin-top:12px}                              /* 20px under the fact */
+  .bio .run.quiet::after{inset:-10px 0}                   /* a finger-sized target */
   .nav{gap:2px}
+  #btn-simple{display:none}                      /* the "simple" chip does this */
   #nav-resume{font-size:13px;padding:10px 12px}
   .pill{min-height:36px;padding:0 14px;font-size:12px}
   .headline{font-size:clamp(32px,10.4vw,46px)}
   .headline .dm{--dot:2.5px}
-  .spark{font-size:clamp(13px,3.9vw,16px);margin-top:22px}
-  .prompt{margin-bottom:12px;font-size:12px}
-  .term-form{height:46px}
-  .chips{gap:6px;padding-top:10px}
-  .chip:first-child{margin-left:auto}.chip:last-child{margin-right:auto}
-  .chip{padding:0 12px;min-height:34px}
+  .spark{font-size:clamp(13px,3.9vw,16px);margin-top:28px}
   .planet .name{font-size:12.5px}
   .term .p-user,.term .p-user+.p-dim{display:none}          /* ~$ on phones: room for the command */
   .term-status{display:none}
@@ -451,7 +581,7 @@ html.gaming .session{visibility:hidden}
   .bio-long{display:none!important}
   .hud-top{top:calc(env(safe-area-inset-top) + 66px);white-space:normal;width:92vw;text-align:center;font-size:11px}
   .hud-help{top:calc(env(safe-area-inset-top) + 112px);bottom:auto;font-size:11px}
-  .hud-msg{top:calc(env(safe-area-inset-top) + 138px);font-size:14px}   /* at the top: the sling and your thumb are at the bottom */
+  .hud-msg:not(.card){top:calc(env(safe-area-inset-top) + 138px)}.hud-msg{font-size:14px}   /* at the top: the sling and your thumb are at the bottom */
 }
 @media (max-height:620px) and (min-width:761px){ :root{--hero-top:88px} }
 /* phones and portrait tablets: the worlds sit under the hero, so the universe is the first "screen"
@@ -463,7 +593,7 @@ html.gaming .session{visibility:hidden}
   .planet .gl{display:block;font:700 15px/1 var(--mono);letter-spacing:.02em;color:var(--cyan);transition:opacity .18s}
   .planet.hot .gl{color:var(--ember)}
   .planet.lit .gl,.planet.gone .gl,.planet.forming .gl{opacity:0}
-  .planet .lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:calc(100% + 4px);padding:7px 0 0}
+  .planet .lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:112px;padding:6px 0 0}   /* names stay on one line */
   .planet .name{font-size:12px;line-height:1.25}
   .planet.lit .lbl{opacity:1}
   /* the first screen is the hero and the worlds; the prompt and chips are a solid bar at the bottom */
@@ -473,10 +603,25 @@ html.gaming .session{visibility:hidden}
   .chips{gap:6px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}   /* fits on most phones; scrolls with a faded edge when it doesn't */
   .chip,.chip:first-child,.chip:last-child{flex:none;margin:0;padding:0 9px;min-height:40px;font-size:12px}
 }
-@media (min-width:761px) and (max-aspect-ratio:10/11){ :root{--hero-top:clamp(96px,12vh,130px)} .session{width:auto;padding-right:var(--hero-x)} .screen{min-height:max(calc(100dvh - var(--hero-top) - 186px),400px)} }   /* ends just under the lowest world (sky.js: y1 = H - 190) */
+/* phones: one quiet row at the bottom (chips and >_), no line above it, the page fading out behind it */
+.term-open,.term-shut{display:none;flex:none}
+@media (max-width:760px){
+  .term{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}          /* the log's last line always clears the row */
+  .term-dock{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;padding:16px 20px calc(env(safe-area-inset-bottom) + 12px);border-top:0;background:linear-gradient(to bottom,rgba(4,6,10,0),var(--void) 16px)}
+  .chips{display:flex;flex:1;min-width:0;gap:4px;padding:0 10px 0 0;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 10px),transparent)}
+  .chip,.chip:first-child,.chip:last-child{min-width:44px;min-height:44px;padding:0 11px;font-size:13px}
+  .term-open{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line-2);border-radius:50%;font:700 13px/1 var(--mono);color:var(--cyan)}
+  .term-form{display:none;flex:1;height:44px;gap:8px}
+  .term-shut{display:block;width:32px;height:44px;font-size:20px;color:var(--text-3)}
+  .term-dock.asking .term-form{display:flex}
+  .term-dock.asking .chips,.term-dock.asking .term-open{display:none}
+  body.staged .term-status{width:100%}
+}
+@media (max-width:360px){ .chip,.chip:first-child,.chip:last-child{padding:0 8px} }
+@media (max-width:340px){ .chip,.chip:first-child,.chip:last-child{padding:0 5px;font-size:12px} }
+@media (min-width:761px) and (max-aspect-ratio:10/11){ :root{--hero-top:clamp(96px,12vh,130px)} .session{width:auto;padding-right:var(--hero-x)} .screen{min-height:max(calc(100vh - var(--hero-top) - 186px),400px);min-height:max(calc(100dvh - var(--hero-top) - 186px),400px)} }   /* ends just under the lowest world (sky.js: y1 = H - 190) */
 /* very small phones */
 @media (max-width:400px){
-  #btn-simple{display:none}                      /* the "simple view" chip takes over */
   #nav-resume{padding:10px 4px 10px 8px}
   .headline{font-size:clamp(30px,10vw,40px)}
 }
@@ -499,10 +644,15 @@ html.gaming .session{visibility:hidden}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
-  /* keep the bio reveal as a soft fade rather than a pop (sky.js glides the lines apart over 480ms) */
-  .bio-l{transform:none!important;transition:opacity .45s ease!important}
+  /* keep the bio reveal as a soft fade rather than a pop */
+  .bio-l{transition:opacity .45s ease!important}
 }
 @media print{
-  .universe,.top,.term,.hud,.skip{display:none!important}
+  .universe,.session,.top,.term,.hud,.skip{display:none!important}
   .simple{position:static;display:block!important}
+  .simple-top{display:none}
+  /* paper: black text, and no labelled figure (its pale labels are made for the dark screen) */
+  .simple,.simple *{color:#000!important}
+  .simple{outline:0!important}
+  .s-fig{display:none}
 }

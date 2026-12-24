@@ -1,5 +1,43 @@
 # Changelog
 
+## v2.0 (24 Dec 2026)
+A calmer home, a few things to play with, other looks, and it works offline.
+
+Home
+- Two short lines under the name, and "Open to" resting under the prompt. The intro is quicker and text no longer moves once it is on screen
+- Header: Projects, Experience, About. Contact lives in the terminal and behind the icons
+- Phones: the five worlds ring the pendulum, one row of buttons at the bottom, `>_` opens the prompt
+- `cd <world>` now lists what's in it
+- New link preview image
+
+Simple view
+- Reordered for a 30-second read: who, what I'm after, selected work, experience, then the rest. Photo at the top, prints cleanly
+
+New in the terminal
+- `grep <word>` finds a skill and marks the worlds that have it
+- `tour` walks through the five worlds, any key stops it
+- `sling daily`: one level a day, the same for everyone, with a result you can copy
+- `theme`: `woodblock` (sky lanterns over a printed landscape, day and night), `epaper` (four greys, like Inkiniki), `amber`, `phosphor` and `subpixel`. The default look is unchanged
+
+Offline
+- The site opens without a connection after one visit. A new release shows on the next visit online; blog notes are always fetched fresh when there is a network
+- Nothing is stored for visitors whose browser asks to save data
+
+Coming back
+- A reload, the back button or a tab left for half an hour now starts at a clean home instead of reopening the last world, with one soft fade instead of the typed intro
+- The address no longer keeps saying where you were once you have left. Shared links open as before
+- Command history lasts for the visit only
+- A first visit no longer downloads the other looks or the game; they are fetched when first used
+
+Fixes
+- Phones: a command could leave the page at the top instead of at its output
+- Older Safari (before 16.4) would have stopped on two bits of pattern matching
+- If the scripts fail to load, the terminal no longer stays hidden
+
+Honest limits
+- The offline copy downloads the photos too, whether or not you ever look at them
+- Themes other than the default have been checked in Chromium, not yet in Safari or Firefox
+
 ## v1.12 (30 Nov 2026): zen home screen
 One thing holds the eye at a time. Nothing was removed; the secondary text now appears when you reach for it.
 - The two `#` hint lines above the prompt are gone; the prompt's placeholder carries the hint ("click a world, or type help")

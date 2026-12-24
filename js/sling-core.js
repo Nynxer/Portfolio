@@ -58,7 +58,60 @@
     return out;
   }
 
-  const api = { VW, VH, H, LEVELS, LAUNCH, COMET_R, BEACON_R, launch, step, simulate, preview, speed };
+  // ---------- daily level: one per UTC date, the same for everyone ----------
+  const EPOCH = Date.UTC(2027, 0, 1);       // Orbit Sling #1; days before it are practice (#0)
+  const dayKey = (d) => d.toISOString().slice(0, 10);
+  const dayNumber = (d) => Math.max(0, Math.floor((Date.parse(dayKey(d)) - EPOCH) / 864e5) + 1);
+  function rng(str) {                        // FNV-1a seed + mulberry32
+    let a = 2166136261;
+    for (let i = 0; i < str.length; i++) a = Math.imul(a ^ str.charCodeAt(i), 16777619);
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function candidate(rand) {
+    const int = (lo, hi) => Math.round(lo + rand() * (hi - lo));
+    const beacon = { x: int(1000, 1440), y: int(170, 830) };
+    const free = [0, 1, 2, 3, 4], planets = [], want = 1 + int(0, 2);
+    const far = (x, y, p, min) => Math.hypot(x - p.x, y - p.y) > min;
+    for (let tries = 0; planets.length < want && tries < 40; tries++) {
+      const p = { x: int(450, 1220), y: int(170, 830), R: int(65, 130) };
+      if (far(p.x, p.y, LAUNCH, p.R + 190) && far(p.x, p.y, beacon, p.R + 100) && planets.every((q) => far(p.x, p.y, q, p.R + q.R + 70))) {
+        p.w = free.splice(int(0, free.length - 1), 1)[0]; planets.push(p);
+      }
+    }
+    return planets.length === want ? { beacon, planets } : null;
+  }
+  // the unaided shot: pointed straight at the beacon, at any strength
+  function straightHits(lvl) {
+    const a = Math.atan2(lvl.beacon.y - LAUNCH.y, lvl.beacon.x - LAUNCH.x);
+    for (let p = 0.1; p <= 1.0001; p += 0.03) if (simulate(lvl, a, p) === "hit") return true;
+    return false;
+  }
+  // A coarse brute force (under 2000 shots) with a band narrower than the real one (0.4–2.5%), so the fine solver
+  // in tests/sling.test.js agrees. Stops as soon as a level is clearly too easy.
+  function sensible(lvl) {
+    if (straightHits(lvl)) return false;
+    const N = 121 * 16, lo = Math.ceil(N * 0.0065), hi = Math.floor(N * 0.019);
+    let hits = 0;
+    for (let i = 0; i < 121; i++) for (let j = 0; j < 16; j++) {
+      if (simulate(lvl, (-90 + i * 1.5) * Math.PI / 180, 0.1 + j * 0.06) === "hit" && ++hits > hi) return false;
+    }
+    return hits >= lo;
+  }
+  function daily(date) {
+    const key = dayKey(date), n = dayNumber(date);
+    for (let seed = 0; seed < 200; seed++) {
+      const lvl = candidate(rng(key + ":" + seed));
+      if (lvl && sensible(lvl)) return Object.assign(lvl, { name: "Daily", n, key, seed });
+    }
+    return Object.assign({ n, key, seed: -1 }, LEVELS[3]);        // never seen in practice; a known good level
+  }
+
+  const api = { daily, dayKey, dayNumber, straightHits, VW, VH, H, LEVELS, LAUNCH, COMET_R, BEACON_R, launch, step, simulate, preview, speed };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.NK = root.NK || {}; root.NK.sling = api; }
 })(typeof window !== "undefined" ? window : globalThis);

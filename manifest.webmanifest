@@ -1,0 +1,10 @@
+{
+  "name": "Nikhil Kamath",
+  "short_name": "Nikhil",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#04060A",
+  "theme_color": "#04060A",
+  "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

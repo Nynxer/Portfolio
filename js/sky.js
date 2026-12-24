@@ -20,12 +20,30 @@ NK.sky = (function () {
   const bobEl = $("#bob"), colonEl = $("#colon"), pivotEl = $("#pivot");
 
   const RGB = { cyan: [95, 243, 255], deep: [44, 138, 154], ice: [233, 251, 255], orange: [255, 138, 61], ember: [255, 178, 122] };
-  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  // The canvas palette. BASE is the `universe` look; js/theme.js swaps any of it at runtime (see the contract there).
+  const BASE = {
+    cyan: RGB.cyan.slice(), deep: RGB.deep.slice(), ice: RGB.ice.slice(), orange: RGB.orange.slice(), ember: RGB.ember.slice(),
+    glow: [200, 251, 255], spice: null, void: "#04060A", fill: "#04080C", hot: "#0a0604", sig: "#eafcff",
+    flint: [[255, 200, 140], [255, 255, 240]], spark: [[255, 150, 90], [255, 230, 90]],
+    color: null, dots: null, veil: null, rest: null, grid: 1.15, flat: false, lamp: true, blur: 1, fps: 0, cool: 1, trail: 0, sub: false
+  };
+  RGB.glow = BASE.glow.slice();
+  let P = BASE, R3 = null;                      // R3 = the active theme's draw hooks, if it has any
+  const rgba = (c, a) => (P.color ? P.color(c, a) : `rgba(${c[0]},${c[1]},${c[2]},${a})`);
+  const ga = (a) => (P.flat ? (a > 0.06 ? 1 : 0) : a);          // e-paper has no half-tones
+  // one batch of same-looking dots, xy = [x, y, x, y, …]
+  function dots(c2, xy, c, a, s) {
+    if (P.dots) return P.dots(c2, xy, c, a, s);
+    const h = s / 2;
+    c2.fillStyle = rgba(c, a);
+    for (let q = 0; q < xy.length; q += 2) c2.fillRect(xy[q] - h, xy[q + 1] - h, s, s);
+  }
   // The third colour ("spice") is for the interface only (cursor, hover, bullets, selection); the fire and the worlds stay orange and cyan.
   // Set NK.data.accent to "magenta", "lime" or "violet"; the CSS reads the choice from <html data-accent>.
   const ACCENTS = { magenta: [255, 61, 139], lime: [200, 255, 61], violet: [157, 107, 255] };
   document.documentElement.dataset.accent = ACCENTS[D.accent] ? D.accent : "magenta";
-  RGB.spice = ACCENTS[document.documentElement.dataset.accent];
+  const accentRGB = ACCENTS[document.documentElement.dataset.accent];
+  RGB.spice = accentRGB.slice();
 
   // ---------- state ----------
   let W = 0, H = 0, dpr = 1, cell = 10, cols = 0, rows = 0, gx0 = 0, gy0 = 0;
@@ -45,6 +63,8 @@ NK.sky = (function () {
   let planets = [];
   let hover = -1;                  // planet index under pointer/focus (drives cone + bat signal)
   let pinned = -1;                 // planet "cd"-ed into from terminal
+  let marks = null;                // planet indexes lit by `grep`; the others step back
+  let aimAt = -1;                  // planet the pendulum leans towards (`tour`)
   const rings = [], sparks = [], twinkles = [];
   // Intro styles. "carve" (default): the bob cuts each world out of the dot grid, the disc falls, and a thread from
   // the colon slings it to its slot. "classic": the earlier birth (a ring at the bob that wanders out), kept as a backup.
@@ -92,8 +112,39 @@ NK.sky = (function () {
       if (H < 560) { y0 = 60; y1 = H - 14; }
       return { x0, x1, y0, y1, hx: (x0 + x1) / 2, hy: y0 + (y1 - y0) * (H < 560 ? 0.44 : 0.5) };
     }
-    const x0 = mobile() ? 16 : W * 0.12, y0 = hero.bottom - u.top + (mobile() ? 26 : 44);
+    if (mobile()) return phoneStage(hero, u);
+    const x0 = W * 0.12, y0 = hero.bottom - u.top + 44;
     return { x0, x1: W - x0, y0, y1: H, hx: W / 2, hy: y0 };
+  }
+  // Phones: the worlds float in an uneven ring round the pendulum, between the swing line and the chips, names underneath.
+  // Order: upper left, upper right, lower right, bottom, lower left. The bottom one hangs under the free middle,
+  // so the string is cut to clear it: at least 16px between the bob's glow at its lowest point and any world.
+  const PHONE_SIZE = [1, 0.86, 0.94, 0.9, 0.82];
+  const LBL = 22;                               // a one-line name under its circle
+  const DRIFT = 4;                              // how far a resting world bobs up and down (drawPlanet)
+  const GLOW = 11;                              // radius of the bob's halo
+  function phoneStage(hero, u) {
+    const dock = $(".term-dock");
+    let top = hero.bottom - u.top + 12, bot = vh - (dock ? dock.offsetHeight : 72);
+    if (bot - top < 180) { top = vh; bot = vh + 300; }            // too short for the ring: all of it waits below the fold
+    const h = bot - top, R = clamp(Math.min(W * 0.105, (h - 66) / 3.7), 27, 46);
+    const r = PHONE_SIZE.map((k) => R * k);
+    // half the width a world needs (circle or name), plus 13px so it never comes nearer than 12px to the edge
+    const half = r.map((x, i) => Math.max(x, (planets[i] ? planets[i].el.querySelector(".name").offsetWidth : 96) / 2) + 13);
+    const hi = top + DRIFT, lo = bot - DRIFT - LBL;               // highest circle edge, lowest circle edge
+    const spare = (a, b) => Math.max(0, lo - hi - 2 * (r[a] + r[b]) - LBL - 2 * DRIFT - 8);
+    const left = spare(0, 4), right = spare(1, 2);
+    const slots = [
+      { x: half[0], y: hi + left * 0.3 + r[0] },
+      { x: W - half[1] - W * 0.04, y: hi + r[1] },
+      { x: W - half[2], y: lo - right * 0.45 - r[2] },
+      { x: W / 2 + 8, y: lo - r[3] },
+      { x: half[4] + W * 0.02, y: lo - left * 0.2 - r[4] }
+    ].map((s, i) => ({ ...s, R: r[i % r.length] }));
+    const floor = slots[3].y - r[3] - DRIFT - 16 - GLOW;           // the lowest the bob may hang
+    const L = clamp((floor - top) * 0.45, 28, W < 340 ? 34 : 60);    // a shorter swing where the sides are close
+    const hy = top + Math.max(8, (floor - top - L) * 0.6);
+    return { x0: 16, x1: W - 16, y0: top, y1: H, hx: W / 2, hy, L: Math.max(20, Math.min(L, floor - hy)), slots };
   }
   function measure() {
     const u = uni.getBoundingClientRect();
@@ -101,8 +152,8 @@ NK.sky = (function () {
     if (r.width) { anchor.x = r.left - u.left + r.width / 2; anchor.y = r.top - u.top + r.height / 2; }
     const li = document.querySelector(".logo-lamp") || document.querySelector(".logo-i");   // the dot of the i is the lamp
     if (li) { const lr = li.getBoundingClientRect(); lamp.x = lr.left - u.left + lr.width / 2; lamp.y = lr.top - u.top + lr.height / 2; }
-    pend.L = mobile() ? clamp(vh * 0.05, 32, 42) : tall() ? 60 : clamp(H * 0.1, 56, 90);
     const s = stageC = stage(); pivot.x = s.hx; pivot.y = s.hy;
+    pend.L = s.L || (tall() ? 60 : clamp(H * 0.1, 56, 90));
     return u;
   }
 
@@ -116,9 +167,10 @@ NK.sky = (function () {
       const R = Math.max(H < 560 ? 36 : 46, base * g[2]), a = g[0] * Math.PI / 180, cx = Math.sin(a), cy = -Math.cos(a);
       return { x: s.hx + cx * g[1] * (hw - R), y: s.hy + cy * g[1] * ((cy < 0 ? up : dn) - R), R };
     }
+    if (mobile()) return s.slots[i % s.slots.length];
     // tall: a honeycomb under the pendulum (3 + 2 for five worlds), symmetric about the centre line
-    const n = planets.length || D.worlds.length, top = Math.ceil(n / 2), gap = mobile() ? 14 : 30;
-    const R = Math.min((s.x1 - s.x0 - (top - 1) * gap) / (2 * top), mobile() ? 46 : 78);
+    const n = planets.length || D.worlds.length, top = Math.ceil(n / 2), gap = 30;
+    const R = Math.min((s.x1 - s.x0 - (top - 1) * gap) / (2 * top), 78);
     const row = i < top ? 0 : 1, cnt = row ? n - top : top, k = row ? i - top : i;
     return { x: s.hx + (k - (cnt - 1) / 2) * (2 * R + gap), y: s.hy + pend.L + 30 + R + row * (2 * R + CAP + 6), R };
   }
@@ -206,10 +258,20 @@ NK.sky = (function () {
     if (!tall() || document.documentElement.classList.contains("gaming")) { uni.style.height = ""; if (screenEl) screenEl.style.minHeight = ""; return; }
     measure();
     let bottom = 0;
-    for (let i = 0; i < planets.length; i++) { const s = slotFor(i); bottom = Math.max(bottom, s.y + s.R + CAP); }
+    for (let i = 0; i < planets.length; i++) { const s = slotFor(i); bottom = Math.max(bottom, s.y + s.R + (mobile() ? LBL : CAP)); }
     bottom = Math.ceil(bottom + 14);
     uni.style.height = bottom > vh ? bottom + "px" : "";
     if (screenEl) { const u = uni.getBoundingClientRect(), sr = screenEl.getBoundingClientRect(); screenEl.style.minHeight = Math.max(0, bottom - (sr.top - u.top)) + "px"; }
+  }
+
+  // A theme's `rest(x, y, i, j, area)` scales the resting dots (not the flame, ripples or beam): 1 = as in universe.
+  let area = null, restMap = new Float32Array(0);
+  function mapRest() {
+    if (!P.rest) return;
+    const u = uni.getBoundingClientRect(), hero = $(".hero").getBoundingClientRect(), col = $(".session").getBoundingClientRect();
+    area = { W, H, tall: tall(), col: col.right - u.left, heroBottom: hero.bottom - u.top, lamp };
+    restMap = new Float32Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) restMap[j * cols + i] = P.rest(gx0 + i * cell, gy0 + j * cell, i, j, area);
   }
 
   // Static dim grid drawn once → cheap per-frame blit.
@@ -218,11 +280,22 @@ NK.sky = (function () {
     baseCache.width = cv.width; baseCache.height = cv.height;
     const b = baseCache.getContext("2d");
     b.setTransform(dpr, 0, 0, dpr, 0, 0);
-    b.fillStyle = "#04060A"; b.fillRect(0, 0, W, H);
+    b.fillStyle = P.void; b.fillRect(0, 0, W, H);
+    const s = P.grid;
+    mapRest();
+    if (P.dots) {                                  // a theme with its own dot shape
+      const by = new Map();                        // grouped by how strong the theme wants each dot
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const f = P.rest ? Math.round(restMap[j * cols + i] * 25) / 25 : 1;
+        if (!by.has(f)) by.set(f, []);
+        by.get(f).push(gx0 + i * cell, gy0 + j * cell);
+      }
+      by.forEach((xy, f) => f && P.dots(b, xy, RGB.deep, (P.sub ? 0.2 : 0.09) * f, s));
+      return;
+    }
     b.fillStyle = rgba(RGB.deep, 0.09);
     b.beginPath();
-    const s = 1.15;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) b.rect(gx0 + i * cell - s / 2, gy0 + j * cell - s / 2, s, s);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (!P.rest || restMap[j * cols + i]) b.rect(gx0 + i * cell - s / 2, gy0 + j * cell - s / 2, s, s);
     b.fill();
   }
 
@@ -297,7 +370,16 @@ NK.sky = (function () {
   function pendStep(dt) {
     if (pend.scripted || pend.grabbed) return;
     const g = pend.L * 8.2;                       // ≈2.2 s period
-    const n = 4, h = dt / n;
+    const n = P.fps ? 10 : 4, h = dt / n;
+    const to = planets[aimAt];
+    if (to) {                                     // `tour`: swing over to a world and stay there
+      const ax = to.x - pivot.x, ay = to.y - pivot.y, k = pend.L / (Math.hypot(ax, ay) || 1);
+      for (let s = 0; s < n; s++) {
+        pend.vx += ((pivot.x + ax * k - pend.x) * 38 - pend.vx * 8) * h; pend.vy += ((pivot.y + ay * k - pend.y) * 38 - pend.vy * 8) * h;
+        pend.x += pend.vx * h; pend.y += pend.vy * h;
+      }
+      return;
+    }
     for (let s = 0; s < n; s++) {
       let dx = pend.x - pivot.x, dy = pend.y - pivot.y;
       let d = Math.hypot(dx, dy) || 1;
@@ -411,28 +493,30 @@ NK.sky = (function () {
 
   function script() {
     const P = D.person, els = typedEls();
-    const segs = [[els[0], "./hello", 34, 52], [els[1], P.intro[0], 42, 68], [els[2], P.intro[1], 42, 68], [els[3], P.sparkLine, 26, 42]];
-    const steps = []; let at = 300, igniteAt = 0;
+    // quick: the headline is up by about 1.1s, then the about lines fade in while the swing line types
+    const segs = [[els[0], "./hello", 24, 30], [els[1], P.intro[0], 24, 32], [els[2], P.intro[1], 24, 32], [els[3], P.sparkLine, 20, 26]];
+    const steps = []; let at = 100, igniteAt = 0, bioAt = 0;
     const cue = Math.max(1, P.sparkLine.indexOf("swing"));      // sparks start as "swing…" is typed
     segs.forEach(([el, txt, a, b], si) => {
       for (let k = 1; k <= txt.length; k++) {
         const ch = txt[k - 1];
-        at += a + Math.random() * (b - a) + (ch === "," ? 180 : ch === " " ? 14 : 0);
+        at += a + Math.random() * (b - a) + (ch === "," ? 60 : ch === " " ? 8 : 0);
         steps.push([at, el, txt.slice(0, k)]);
         if (si === 3 && k === cue) igniteAt = at;
       }
-      at += si === 0 ? 300 : 220;
+      if (si === 2) bioAt = at - 200;                      // as the last letters of the name land
+      at += si === 0 ? 100 : 50;
     });
-    return { steps, typedEnd: at, igniteAt };
+    return { steps, typedEnd: at, igniteAt, bioAt };
   }
 
   function startIntro(style) {
     introStyle = style === "classic" || style === "carve" ? style : D.intro === "classic" ? "classic" : "carve";
     mode = "intro";
     document.body.classList.add("intro"); document.body.classList.remove("bio-on");
-    if (slide) { slide.up.concat(slide.down).forEach((el) => el && (el.style.transform = "")); slide = null; }
     const s = script();
-    intro = { t0: performance.now(), i: 0, ...s, colonAt: s.typedEnd + 80, bangAt: s.typedEnd + 520 };
+    const bangAt = Math.max(2200, s.typedEnd + 200);
+    intro = { t0: performance.now(), i: 0, ...s, colonAt: bangAt - 240, bangAt, chromeAt: 1900 };
     intro.leapAt = intro.bangAt + 80; intro.leapDur = 560;      // the spark swings from the colon over to the hub
     intro.dropAt = intro.leapAt + intro.leapDur; intro.loopAt = intro.dropAt + 380; intro.loopDur = 720; intro.spin = 620;
     intro.endAt = intro.loopAt + intro.loopDur * planets.length + FORM * 1000;
@@ -444,17 +528,20 @@ NK.sky = (function () {
     pend.visible = false; pend.scripted = true; bobEl.classList.remove("on");
     caret.classList.add("on"); caret.classList.remove("idle");
     heat.fill(0); rings.length = 0; sparks.length = 0;
-    placeCaret(typedEls()[0]);
+    placeCaret(typedEls().find((e) => e.offsetParent) || typedEls()[0]);
     kick();
   }
 
   function introTick(now) {
+    document.body.classList.add("playing");             // only an intro that is really playing offers to be skipped
     const e = now - intro.t0;
     let changed = null;
     while (intro.i < intro.steps.length && intro.steps[intro.i][0] <= e) {
       const [, el, txt] = intro.steps[intro.i++]; el.textContent = txt; changed = el;
     }
-    if (changed) placeCaret(changed);
+    if (changed && changed.offsetParent) placeCaret(changed);
+    if (e >= intro.bioAt) document.body.classList.add("bio-on");
+    if (e >= intro.chromeAt) document.body.classList.remove("intro");   // the prompt is usable; the rest is decoration
     if (e >= intro.colonAt && !colonEl.classList.contains("on")) {
       colonEl.classList.add("on"); measure();
       caret.classList.add("idle");
@@ -471,7 +558,6 @@ NK.sky = (function () {
     }
     if (e >= intro.bangAt && !intro.banged) {
       intro.banged = true; caret.classList.remove("on", "idle");   // "idle" too: its blink kept the caret showing over the colon
-      document.body.classList.remove("intro");            // chrome becomes usable while the worlds are born
       ring(anchor.x, anchor.y, 900, 12, 0.9, 1.4, true);
       ring(anchor.x, anchor.y, 900, 16, 0.4, 1.4, false, 70);
       spark(anchor.x, anchor.y, 16, 180, RGB.ember, true);
@@ -544,8 +630,8 @@ NK.sky = (function () {
       return s;
     });
     intro.carveEnd = at;
-    intro.beatAt = at + 1500;                  // last disc has fallen, been caught and settled; one beat of stillness
-    intro.endAt = intro.beatAt + 520;
+    intro.beatAt = at + 1300;                  // last disc has fallen, been caught and settled; one beat of stillness
+    intro.endAt = intro.beatAt + 420;
   }
   function carveTick(e) {
     const segs = intro.segs, A = 0.34;
@@ -656,23 +742,42 @@ NK.sky = (function () {
     if (pend.scripted || skipped) { pend.scripted = false; pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * (motion ? 1.2 : 1.6); pend.vy = 0; }
     pend.visible = true; bobEl.classList.add("on");
     intro = null; mode = "idle";
-    document.body.classList.remove("intro");
-    if (!document.body.classList.contains("bio-on")) startSlide();
+    document.body.classList.remove("intro", "playing");
+    document.body.classList.add("bio-on");
     try { localStorage.setItem("nk.seen", "1"); } catch (_) {}
     emit("ready", skipped);
     kick();
   }
 
   // ---------- drawing ----------
-  const BUCKETS = [
-    [[95, 243, 255], 0.06, 1.3], [[95, 243, 255], 0.12, 1.5], [[95, 243, 255], 0.2, 1.8], [[44, 138, 154], 0.6, 2],
-    [[95, 243, 255], 0.5, 2.2], [[95, 243, 255], 0.75, 2.5], [[95, 243, 255], 1, 2.7], [[200, 251, 255], 1, 2.9],
-    [[255, 178, 122], 1, 3.1], [[255, 138, 61], 1, 3.3],
+  const BUCKETS = [          // the arrays are shared with RGB, so a theme recolours them in place
+    [RGB.cyan, 0.06, 1.3], [RGB.cyan, 0.12, 1.5], [RGB.cyan, 0.2, 1.8], [RGB.deep, 0.6, 2],
+    [RGB.cyan, 0.5, 2.2], [RGB.cyan, 0.75, 2.5], [RGB.cyan, 1, 2.7], [RGB.glow, 1, 2.9],
+    [RGB.ember, 1, 3.1], [RGB.orange, 1, 3.3],
     [RGB.spice, 1, 3.3]                           // only the hottest dot or two, right at the bob (see drawGrid)
   ];
   const paths = BUCKETS.map(() => []);
 
+  // e.g. subpixel: every grid dot is three stripes, and each stripe samples the light at its own x
+  const PRIM = [[255, 62, 52], [40, 232, 112], [52, 148, 255]];
+  const subPaths = [0, 1, 2].map(() => Array.from({ length: 64 }, () => []));
+  function flushSub() {
+    const sw = 2.5, h = 7.5;
+    for (let ch = 0; ch < 3; ch++) for (let l = 0; l < 64; l++) {
+      const arr = subPaths[ch][l]; if (!arr.length) continue;
+      ctx.fillStyle = `rgba(${PRIM[ch]},${(l + 1) / 64})`;
+      for (let q = 0; q < arr.length; q += 2) ctx.fillRect(arr[q] - sw * 0.38, arr[q + 1] - h / 2, sw * 0.76, h);
+      arr.length = 0;
+    }
+  }
+
   function drawGrid() {
+    if (R3 && R3.background) {
+      R3.background(ctx, W, H, t, env());
+      if (R3.flame !== false) for (let k = 0; k < heat.length; k++) if (heat[k] >= 0.25) paths[Math.min(9, (heat[k] * 10) | 0)].push(gx0 + (k % cols) * cell, gy0 + ((k / cols) | 0) * cell);
+      flush();
+      return;
+    }
     ctx.drawImage(baseCache, 0, 0, W, H);
     for (const p of paths) p.length = 0;
     // holes: the inside refills from the edge inward; a dark disc hides the dim base dots meanwhile
@@ -680,7 +785,7 @@ NK.sky = (function () {
       const h = holes[k], q = (t - h.t0) / h.dur;
       if (q >= 1) { holes.splice(k, 1); continue; }
       h.front = h.R * (1 - q * q); h.glow = 1 - q;
-      ctx.fillStyle = "#04060A"; ctx.beginPath(); ctx.arc(h.x, h.y, h.front, 0, TAU); ctx.fill();
+      ctx.fillStyle = P.void; ctx.beginPath(); ctx.arc(h.x, h.y, h.front, 0, TAU); ctx.fill();
     }
     const oc = cuts.length && !cuts[cuts.length - 1].closed ? cuts[cuts.length - 1] : null;   // the loop being cut right now
     const pv = mode !== "game" ? ptr.v : 0;
@@ -690,12 +795,9 @@ NK.sky = (function () {
     if (bp) { ux = bp.x - src.x; uy = bp.y + (bp.dy || 0) - src.y; bd = Math.hypot(ux, uy) || 1; ux /= bd; uy /= bd; bR = bp.R * bp.scale; }
     const tt = motion ? t : 0;
     const liveRings = rings.filter((r) => t - r.t0 < r.life);
-    for (let j = 0; j < rows; j++) {
-      const y = gy0 + j * cell;
-      for (let i = 0; i < cols; i++) {
-        const x = gx0 + i * cell, k = j * cols + i;
-        let I = 0;
-        let v = heat[k];
+    // how bright the screen is at (x, y): flame + beam + ambient + ripples + pointer + cuts
+    const at = (x, y, i, j, k, hv, ign) => {
+        let v = hv;
         if (bp) {
           const ax = x - src.x, ay = y - src.y, al = ax * ux + ay * uy;
           if (al > 0 && al < bd + bR) {
@@ -703,13 +805,14 @@ NK.sky = (function () {
             v += beam.v * 0.26 * Math.exp(-(pp * pp) / (wd * wd)) * (0.35 + 0.65 * al / bd);
           }
         }
-        v += (0.07 + (motion ? 0.035 * Math.sin(i * 0.21 + tt * 1.1) * Math.sin(j * 0.17 - tt * 0.7) : 0)) * light[k];
+        const amb = (0.07 + (motion ? 0.035 * Math.sin(i * 0.21 + tt * 1.1) * Math.sin(j * 0.17 - tt * 0.7) : 0)) * light[k];
+        v += amb;
         for (const r of liveRings) {
           const age = t - r.t0, rr = age * r.speed - r.lag, d = Math.hypot(x - r.x, y - r.y), z = (d - rr) / r.width;
           if (z > -3 && z < 3) {
             const bb = r.amp * Math.exp(-z * z) * (1 - age / r.life);
             v += bb;
-            if (r.ignite && age < 1.1 && z > -1 && z < 1 && Math.random() < 0.22) heat[k] = Math.max(heat[k], 0.75 * (1 - age / 1.1) * Math.max(fire, 0.6));
+            if (ign && r.ignite && age < 1.1 && z > -1 && z < 1 && Math.random() < 0.22) heat[k] = Math.max(heat[k], 0.75 * (1 - age / 1.1) * Math.max(fire, 0.6));
           }
         }
         if (pv > 0.01) { const dx = x - ptr.x, dy = y - ptr.y, d2 = dx * dx + dy * dy; if (d2 < 22500) v += pv * 0.24 * Math.exp(-d2 / 2600); }
@@ -721,22 +824,41 @@ NK.sky = (function () {
           const d = Math.hypot(x - h.x, y - h.y);
           if (d < h.R + 10) { if (d < h.front) v = 0; const z = (d - h.front) / 7; if (z > -1.5 && z < 1.5) v += 0.5 * h.glow * Math.exp(-z * z); }
         }
+        return P.rest ? v - amb * (1 - restMap[k]) : v;      // only the resting part is dimmed
+    };
+    for (let j = 0; j < rows; j++) {
+      const y = gy0 + j * cell;
+      for (let i = 0; i < cols; i++) {
+        const x = gx0 + i * cell, k = j * cols + i;
+        if (P.sub) {
+          for (let ch = 0; ch < 3; ch++) {
+            const o = ch - 1;                       // stripe offset, in thirds of a cell
+            const hv = o && i + o >= 0 && i + o < cols ? heat[k] * (2 / 3) + heat[k + o] / 3 : heat[k];
+            const v = at(x + o * cell / 3, y, i, j, k, hv, !o);
+            if (v < 0.008) continue;
+            // below the first bucket a stripe fades in proportion, so a dimmed resting grid stays faint
+            const b = BUCKETS[Math.min(9, (v * 10) | 0)], lv = Math.min(1, (b[0][ch] / 255) * b[1] * (0.75 + b[2] * 0.2)) * Math.min(1, v / 0.1);
+            if (lv > 0.008) subPaths[ch][(lv * 63.99) | 0].push(x + o * 2.5, y);
+          }
+          continue;
+        }
+        const v = at(x, y, i, j, k, heat[k], true);
         if (v >= 0.05) paths[heat[k] >= 0.9 && Math.abs(x - pend.x) < cell * 1.5 && Math.abs(y - pend.y) < cell * 3.5 ? 10 : Math.min(9, (v * 10) | 0)].push(x, y);
       }
     }
+    if (P.sub) flushSub();
     flush();
     // soft lamp glow (the dot of the i is the light source)
+    if (!P.lamp) return;
     const g = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 340);
-    g.addColorStop(0, `rgba(200,251,255,${0.08 + 0.08 * beam.v})`); g.addColorStop(1, "rgba(95,243,255,0)");
+    g.addColorStop(0, rgba(RGB.glow, (0.08 + 0.08 * beam.v) * P.lamp)); g.addColorStop(1, rgba(RGB.cyan, 0));
     ctx.fillStyle = g; ctx.fillRect(Math.max(0, lamp.x - 340), Math.max(0, lamp.y - 340), 680, 680);
   }
   function flush() {
     for (let b = 0; b < BUCKETS.length; b++) {
       const arr = paths[b];
       if (!arr.length) continue;
-      const [c, a, s] = BUCKETS[b], hs = s / 2;
-      ctx.fillStyle = rgba(c, a);
-      for (let q = 0; q < arr.length; q += 2) ctx.fillRect(arr[q] - hs, arr[q + 1] - hs, s, s);
+      dots(ctx, arr, BUCKETS[b][0], BUCKETS[b][1], BUCKETS[b][2]);
       arr.length = 0;
     }
   }
@@ -750,9 +872,12 @@ NK.sky = (function () {
     const burning = pend.visible && mode !== "game" && motion && fire > 0;
     if (burning) {
       const ci = Math.round((pend.x - gx0) / cell), cj = Math.round((pend.y - gy0) / cell);
-      for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy <= 1; dy++) {
-        const i = ci + dx, j = cj + dy;
-        if (i >= 0 && j >= 0 && i < cols && j < rows) heat[j * cols + i] = Math.max(heat[j * cols + i], dx === 0 ? 1 : 0.8);
+      // on a subpixel screen the source sits between two columns, in thirds, so the flame glides
+      const fx = (pend.x - gx0) / cell, c0 = P.sub ? Math.floor(fx) : ci, f = P.sub ? Math.round((fx - c0) * 3) / 3 : 0;
+      for (let dx = -1; dx <= (f ? 2 : 1); dx++) for (let dy = 0; dy <= 1; dy++) {
+        const i = c0 + dx, j = cj + dy;
+        const amt = !f ? (dx === 0 ? 1 : 0.8) : dx === 0 ? 1 - 0.2 * f : dx === 1 ? 0.8 + 0.2 * f : 0.8 * (dx < 0 ? 1 - f : f);
+        if (i >= 0 && j >= 0 && i < cols && j < rows) heat[j * cols + i] = Math.max(heat[j * cols + i], amt);
       }
       heatAny = true;
     }
@@ -762,7 +887,7 @@ NK.sky = (function () {
     }
     if (!heatAny) return;
     let any = 0;
-    const cool = mobile() ? 0.22 : 0.13;           // flame height: stays below the text
+    const cool = (mobile() ? 0.34 : 0.13) * P.cool;           // flame height: stays below the text
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols; i++) {
       const r = Math.random(), h = heat[(j + 1) * cols + i];
       const x = clamp(i - ((r * 3) | 0) + 1, 0, cols - 1);
@@ -780,29 +905,31 @@ NK.sky = (function () {
   function drawPlanet(p) {
     if (!p.born && mode !== "game") return;
     const col0 = p.w.color === "orange" ? RGB.orange : RGB.cyan;
+    if (p.burst && R3 && R3.ownBurst) { p.dy = 0; R3.planet(ctx, p, t, env()); ctx.globalAlpha = 1; return; }
     if (p.burst) {                               // dots fly apart, rise and turn orange
       const u = (t - p.burst.t0) / 0.9;
       if (u < 1) {
-        const f = Math.min(1, u * 1.6), c = [col0[0] + (255 - col0[0]) * f | 0, col0[1] + (138 - col0[1]) * f | 0, col0[2] + (61 - col0[2]) * f | 0];
+        const f = Math.min(1, u * 1.6), c = [0, 1, 2].map((n) => col0[n] + (RGB.orange[n] - col0[n]) * f | 0);
         ctx.fillStyle = rgba(c, 1);
-        for (let q = 0; q < p.dots.length; q += 4) { const [x, y] = burstPt(p, q, u); ctx.globalAlpha = p.dots[q + 2] * (1 - u) * 0.9; ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); }
+        for (let q = 0; q < p.dots.length; q += 4) { const [x, y] = burstPt(p, q, u); ctx.globalAlpha = ga(p.dots[q + 2] * (1 - u) * 0.9); ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); }
         ctx.globalAlpha = 1;
       }
       return;
     }
     if (p.fly && p.trail && p.trail.length > 4) {  // fading trail while it wanders
       ctx.fillStyle = rgba(col0, 1);
-      for (let j = 0; j < p.trail.length - 2; j += 4) { ctx.globalAlpha = (j / p.trail.length) * 0.45 * (1 - (p.flyQ || 0)); ctx.fillRect(p.trail[j] - 1.5, p.trail[j + 1] - 1.5, 3, 3); }
+      for (let j = 0; j < p.trail.length - 2; j += 4) { ctx.globalAlpha = ga((j / p.trail.length) * 0.45 * (1 - (p.flyQ || 0))); ctx.fillRect(p.trail[j] - 1.5, p.trail[j + 1] - 1.5, 3, 3); }
       ctx.globalAlpha = 1;
     }
     const sc = p.scale; if (sc < 0.02) return;
     const form = p.form == null ? 1 : p.form, carve = !!(p.fly && p.fly.carve);
-    ctx.globalAlpha = carve ? 1 : form;      // a carved disc is a solid piece of the screen from the start
+    ctx.globalAlpha = carve ? 1 : ga(form);      // a carved disc is a solid piece of the screen from the start
     const R = p.R * sc, col = p.w.color === "orange" ? RGB.orange : RGB.cyan;
     const bob = motion && mode !== "game" && !p.fly ? Math.sin(t * 0.45 + p.phase) * 4 : 0;
     const X = p.x, Y = p.y + bob, lit = p.lit;
     p.dy = bob;
-    ctx.fillStyle = p.w.color === "orange" ? "#0a0604" : "#04080C";
+    if (R3 && R3.planet) { R3.planet(ctx, p, t, env()); ctx.globalAlpha = 1; return; }
+    ctx.fillStyle = p.w.color === "orange" ? P.hot : P.fill;
     ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill();
     // rim-weighted dots, very slow shimmer
     const d = p.dots, z = 1.9 * sc * (p.R / p.dotR), fade = (1 - lit) * (carve ? form : 1) * (orbiting() && p.z != null ? 0.86 + 0.14 * p.z : 1);
@@ -813,9 +940,7 @@ NK.sky = (function () {
       planetPaths[Math.min(PB - 1, (a * PB) | 0)].push(X + d[q] * R, Y + d[q + 1] * R);
     }
     for (let b = 0; b < PB; b++) {
-      const arr = planetPaths[b]; if (!arr.length) continue;
-      ctx.fillStyle = rgba(col, 0.1 + ((b + 0.5) / PB) * 0.86);
-      for (let q = 0; q < arr.length; q += 2) ctx.fillRect(arr[q] - z / 2, arr[q + 1] - z / 2, z, z);
+      const arr = planetPaths[b]; if (arr.length) dots(ctx, arr, col, 0.1 + ((b + 0.5) / PB) * 0.86, z);
     }
     if (carve && form < 1) {                     // the grid dots it was cut from, fading as the planet's own dots take over
       const sl = p.fly.slab, k = 1 - form;
@@ -833,16 +958,16 @@ NK.sky = (function () {
     }
     // bat signal: soft lit disc, glyph cut out, dashed halo
     if (lit > 0.01) {
-      ctx.fillStyle = `rgba(95,243,255,${0.12 * lit})`;
+      ctx.fillStyle = rgba(RGB.cyan, 0.12 * lit);
       ctx.beginPath(); ctx.arc(X, Y, R * 0.92, 0, TAU); ctx.fill();
       const sg = p.sig, zz = 3 * sc * (p.R / p.dotR);
-      ctx.fillStyle = "#eafcff";
+      ctx.fillStyle = P.sig;
       for (let q = 0; q < sg.length; q += 3) {
         ctx.globalAlpha = lit * (1 - 0.6 * sg[q + 2] * sg[q + 2]) * 0.7;
         ctx.fillRect(X + sg[q] * R - zz / 2, Y + sg[q + 1] * R - zz / 2, zz, zz);
       }
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = `rgba(200,251,255,${0.45 * lit})`; ctx.setLineDash([2, 5]);
+      ctx.strokeStyle = rgba(RGB.glow, 0.45 * lit); ctx.setLineDash([2, 5]);
       ctx.beginPath(); ctx.arc(X, Y, R + 8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
   }
@@ -863,13 +988,14 @@ NK.sky = (function () {
       for (let j = 0; j <= n; j++) {
         const q = j / n, a = c.a1 - span * (1 - q), x = c.x + c.R * Math.sin(a), y = c.y + c.R * Math.cos(a);
         const head = c.closed ? flash : Math.max(0, (q - 0.82) / 0.18);          // white-hot at the bob, and all round as it closes
-        ctx.fillStyle = head > 0.05 ? `rgba(${95 + 138 * head | 0},${243 + 8 * head | 0},255,${all * (c.closed ? 0.8 : 0.3 + 0.7 * q)})` : rgba(RGB.cyan, all * (c.closed ? 0.8 : 0.3 + 0.7 * q));
+        ctx.fillStyle = head > 0.05 ? rgba([0, 1, 2].map((n) => RGB.cyan[n] + (RGB.ice[n] - RGB.cyan[n]) * head | 0), all * (c.closed ? 0.8 : 0.3 + 0.7 * q)) : rgba(RGB.cyan, all * (c.closed ? 0.8 : 0.3 + 0.7 * q));
         const s = 2.6 + head * 1.2; ctx.fillRect(x - s / 2, y - s / 2, s, s);
       }
     }
   }
   // The web: a dotted thread from the colon to each world. Bright while it slings a world out, faint at rest.
   function drawWeb() {
+    if (R3 && R3.threads === false) return;
     const pu = t - web.pulse, qp = pu >= 0 && pu < 0.6 ? pu / 0.6 : -1;
     for (const p of planets) {
       const a0 = p.thr || 0;
@@ -905,22 +1031,36 @@ NK.sky = (function () {
     if (pend.spinning && pend.th > 0) {
       const n = Math.max(2, Math.floor(pend.th * pend.L / 9));
       ctx.fillStyle = rgba(RGB.cyan, 1);
-      for (let j = 0; j <= n; j++) { const a = pend.th * j / n; ctx.globalAlpha = 0.3 + 0.7 * j / n; ctx.fillRect(pivot.x + pend.L * Math.sin(a) - 1.5, pivot.y + pend.L * Math.cos(a) - 1.5, 3, 3); }
+      for (let j = 0; j <= n; j++) { const a = pend.th * j / n; ctx.globalAlpha = ga(0.3 + 0.7 * j / n); ctx.fillRect(pivot.x + pend.L * Math.sin(a) - 1.5, pivot.y + pend.L * Math.cos(a) - 1.5, 3, 3); }
       ctx.globalAlpha = 1;
     }
-    if (!pend.leaping) {
+    if (!pend.leaping && !(R3 && R3.string === false)) {
       dottedLine(pivot.x, pivot.y, pend.x, pend.y, 9, RGB.orange, 0.55, 2);
-      ctx.fillStyle = rgba(RGB.spice, 1); ctx.shadowColor = rgba(RGB.spice, 1); ctx.shadowBlur = 8;
+      ctx.fillStyle = rgba(RGB.spice, 1); ctx.shadowColor = rgba(RGB.spice, 1); ctx.shadowBlur = 8 * P.blur;
       ctx.beginPath(); ctx.arc(pivot.x, pivot.y, 2.8, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;   // the hub pin: the same accent as the colon it came from
     }
     const ch = pend.charge, r = 4.2 + ch * 3;
+    if (P.trail) drawAfterglow(r);
+    if (R3 && R3.bob) return R3.bob(ctx, pend.x, pend.y, t, env());
     // bob: a small dot cluster + faint halo
     ctx.fillStyle = rgba(RGB.orange, 0.14 + ch * 0.2);
     ctx.beginPath(); ctx.arc(pend.x, pend.y, r + 7 + ch * 8, 0, TAU); ctx.fill();
     const k = pend.leaping ? clamp(fuse.q * 1.4, 0, 1) : 1, S = RGB.spice, O = RGB.orange;
     const bc = `rgb(${S[0] + (O[0] - S[0]) * k | 0},${S[1] + (O[1] - S[1]) * k | 0},${S[2] + (O[2] - S[2]) * k | 0})`;
-    ctx.fillStyle = bc; ctx.shadowColor = bc; ctx.shadowBlur = 16;
+    ctx.fillStyle = bc; ctx.shadowColor = bc; ctx.shadowBlur = 16 * P.blur;
     ctx.beginPath(); ctx.arc(pend.x, pend.y, r + 0.8, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+  }
+
+  // slow phosphor: where the bob has just been keeps glowing for a moment
+  const glowTrail = [];
+  function drawAfterglow(r) {
+    if (motion) glowTrail.push(pend.x, pend.y, t);
+    while (glowTrail.length && (t - glowTrail[2] > P.trail || glowTrail.length > 600)) glowTrail.splice(0, 3);
+    for (let q = 0; q < glowTrail.length - 3; q += 3) {
+      const k = 1 - (t - glowTrail[q + 2]) / P.trail;
+      ctx.fillStyle = rgba(RGB.orange, 0.16 * k * k);
+      ctx.beginPath(); ctx.arc(glowTrail[q], glowTrail[q + 1], r * (0.45 + 0.55 * k), 0, TAU); ctx.fill();
+    }
   }
 
   function drawSparks(dt) {
@@ -931,56 +1071,45 @@ NK.sky = (function () {
       if (s.life <= 0) { sparks.splice(k, 1); continue; }
       const l = s.life;
       if (s.flint) {
-        ctx.strokeStyle = `rgba(255,${200 + 55 * l | 0},${140 + 100 * l | 0},${Math.min(1, l * 2)})`; ctx.lineWidth = 1.4;
+        const [a, b] = P.flint;
+        ctx.strokeStyle = rgba([0, 1, 2].map((n) => a[n] + (b[n] - a[n]) * l | 0), Math.min(1, l * 2)); ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.025, s.y - s.vy * 0.025); ctx.stroke();
-      } else { ctx.fillStyle = `rgba(255,${150 + 80 * l | 0},90,${l})`; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); }
+      } else { const [a, b] = P.spark; ctx.fillStyle = rgba([0, 1, 2].map((n) => a[n] + (b[n] - a[n]) * l | 0), l); ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); }
     }
   }
 
   // ---------- main loop ----------
   function busy() {
-    return mode === "intro" || mode === "game" || Math.abs(beam.v - (hover >= 0 || pinned >= 0 ? 1 : 0)) > 0.01 || pend.grabbed || sparks.length || heatAny || rings.some((r) => t - r.t0 < r.life) ||
+    return mode === "intro" || mode === "game" || aimAt >= 0 || planets.some((p) => Math.abs((p.dim || 0) - dimWant(p)) > 0.01 || Math.abs((p.mk || 0) - markWant(p)) > 0.01) || Math.abs(beam.v - (hover >= 0 || pinned >= 0 ? 1 : 0)) > 0.01 || pend.grabbed || sparks.length || heatAny || rings.some((r) => t - r.t0 < r.life) ||
       planets.some((p) => p.fly || p.burst || Math.abs(p.lit - target(p)) > 0.01 || (p.born && !p.gone && p.scale < 0.999) || (p.gone && p.scale > 0.01) || p.tx != null) ||
       (!pend.scripted && Math.hypot(pend.vx, pend.vy) > 3) ||
-      cuts.length > 0 || holes.length > 0 || darts.length > 0 || Math.abs(orbit.v - (orbiting() && motion && mode === "idle" && hover < 0 && pinned < 0 && t >= orbit.hold && !planets.some((p) => p.gone) ? 1 : 0)) > 0.02 || Math.abs(fuse.a - (fuse.t || 0)) > 0.01 || t - web.pulse < 0.7 || planets.some((p) => p.hot > 0.01 || Math.abs((p.thr || 0) - (p.thrT || 0)) > 0.01) ||
+      cuts.length > 0 || holes.length > 0 || darts.length > 0 || Math.abs(orbit.v - (orbiting() && motion && mode === "idle" && hover < 0 && pinned < 0 && !marks && t >= orbit.hold && !planets.some((p) => p.gone) ? 1 : 0)) > 0.02 || Math.abs(fuse.a - (fuse.t || 0)) > 0.01 || t - web.pulse < 0.7 || planets.some((p) => p.hot > 0.01 || Math.abs((p.thr || 0) - (p.thrT || 0)) > 0.01) ||
       Math.abs(ptr.v - (ptr.on ? 1 : 0)) > 0.01 || (ptr.on && performance.now() - ptr.last < 400);   // full frame rate while the mouse moves
   }
   const target = (p) => (mode === "game" ? 0 : hover === p.i || pinned === p.i ? 1 : 0);
 
-  let inFrame = false, follow = 0;
-  // Bio "doors": the name moves up and the swing line moves down to make room for the two bio lines.
-  // Driven here, in the same frame that draws the canvas, so the pendulum is always exactly under the colon
-  // (CSS transitions run on another thread, and the bob visibly lagged them).
-  let slide = null;
-  const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
-  function startSlide() {
-    const g = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 0) / 2;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    slide = { t0: performance.now(), dur: reduce ? 480 : 820, g, up: [$(".hero .prompt"), $(".hero .headline")], down: $(".hero .spark") };
-    applySlide(slide.t0);                  // closed position first, then the class (no jump)
-    document.body.classList.add("bio-on");
-    follow = performance.now() + slide.dur + 60;
-    kick();
+  const dimWant = (p) => (mode !== "game" && marks && !marks.has(p.i) ? 1 : 0);
+  const markWant = (p) => (mode !== "game" && marks && marks.has(p.i) ? 1 : 0);
+  // over a drawn world: a veil for the ones that step back (to about 35%), a ring and halo for the marked ones (names stay readable)
+  function drawMarks(p) {
+    if (R3 && R3.marks === false) return;          // the theme shows marks in its own painter
+    const R = p.R * p.scale, X = p.x, Y = p.y + (p.dy || 0);
+    if (R < 1 || p.gone) return;
+    if (p.dim > 0.01) {                            // the veil is the theme's own ground (or its own pattern)
+      ctx.fillStyle = P.veil ? P.veil(ctx, p.dim) : `rgba(${[1, 3, 5].map((i) => parseInt(P.void.slice(i, i + 2), 16))},${0.65 * p.dim})`;
+      ctx.beginPath(); ctx.arc(X, Y, R + 2, 0, TAU); ctx.fill();
+    }
+    if (p.mk > 0.01) {
+      const c = p.w.color === "orange" ? RGB.orange : RGB.cyan;
+      if (!P.flat) { ctx.fillStyle = rgba(c, 0.13 * p.mk); ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill(); }   // no half-tone wash on paper
+      ctx.strokeStyle = rgba(c, p.mk); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(RGB.ice, 0.6 * p.mk); ctx.lineWidth = 1; ctx.setLineDash([2, 5]); ctx.beginPath(); ctx.arc(X, Y, R + 8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
   }
-  function applySlide(now) {
-    if (!slide) return;
-    const k = slide.dur ? clamp((now - slide.t0) / slide.dur, 0, 1) : 1, off = slide.g * (1 - easeOutCubic(k));
-    const a = `translate3d(0,${off.toFixed(2)}px,0)`, b = `translate3d(0,${(-off).toFixed(2)}px,0)`;
-    slide.up.forEach((el) => el && (el.style.transform = a));
-    if (slide.down) slide.down.style.transform = b;
-    if (k >= 1) { slide.up.concat(slide.down).forEach((el) => el && (el.style.transform = "")); slide = null; }
-  }
+
+  let inFrame = false;
   let lampLit = false;
   const logoEl = document.querySelector(".logo");
-  // recompute world slots (e.g. after the bio slid in) and glide settled worlds there
-  function reslot() {
-    planets.forEach((p, i) => {
-      const s = slotFor(i); p.sx = s.x; p.sy = s.y; p.sR = s.R;
-      if (orbiting()) return;                     // the frame loop keeps orbiting worlds on their slots
-      if (!p.fly && mode !== "game" && (Math.abs(p.x - s.x) + Math.abs(p.y - s.y) + Math.abs(p.R - s.R) > 1)) { p.tx = s.x; p.ty = s.y; p.tR = s.R; p.release = true; }
-    });
-    kick();
-  }
   function frame(now) {
     inFrame = true;
     try { frameBody(now); } finally { inFrame = false; }
@@ -989,14 +1118,14 @@ NK.sky = (function () {
     raf = 0;
     if (hidden) { running = false; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    const hot = busy() || follow > 0;          // full 60fps while the swing line slides, so the bob never lags the text
+    const hot = busy();
     if (!motion && !hot) { draw(0); running = false; return; }   // paused & settled → stop
     // idle ambient: 30fps is plenty
     if (!hot && now - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
-    const fdt = Math.min(0.05, (now - (lastDraw || now)) / 1000); lastDraw = now;
+    if (P.fps && mode !== "game" && !pend.grabbed && now - lastDraw < 1000 / P.fps - 2) { raf = requestAnimationFrame(frame); return; }   // e-paper's calm rate
+    const fdt = Math.min(P.fps ? 0.1 : 0.05, (now - (lastDraw || now)) / 1000); lastDraw = now;
     if (motion || hot) t += fdt;
     if (mode === "intro" && intro) introTick(now);
-    if (follow) { applySlide(now); measure(); if (now > follow) { follow = 0; reslot(); } }   // track the sliding swing line
     update(fdt);
     draw(fdt);
     raf = requestAnimationFrame(frame);
@@ -1013,7 +1142,7 @@ NK.sky = (function () {
     ptr.v += ((ptr.on ? 1 : 0) - ptr.v) * Math.min(1, dt * (ptr.on ? 12 : 5));
     // the orbit holds still while you aim at a world, while one is open (burst and not yet regrown), during the game and when motion is paused
     const live = orbiting() && !!stageC, open = planets.some((p) => p.gone);
-    const go = live && motion && (mode === "idle" || mode === "intro") && hover < 0 && pinned < 0 && !open && !pend.grabbed && t >= orbit.hold ? 1 : 0;
+    const go = live && motion && (mode === "idle" || mode === "intro") && hover < 0 && pinned < 0 && !marks && !open && !pend.grabbed && t >= orbit.hold ? 1 : 0;
     orbit.v += (go - orbit.v) * Math.min(1, dt * (go ? 2 : 6));       // brakes in about half a second, picks up again over a second and a half
     if (live) {
       orbit.a = (orbit.a + orbit.v * 1.5 * dt) % 360;                 // one turn in about four minutes
@@ -1026,11 +1155,14 @@ NK.sky = (function () {
     for (let k = rings.length - 1; k >= 0; k--) if (t - rings[k].t0 > rings[k].life) rings.splice(k, 1);
     planets.forEach((p) => {
       p.lit += (target(p) - p.lit) * Math.min(1, dt * 9);
-      p.el.classList.toggle("lit", p.lit > 0.5);
+      p.el.classList.toggle("lit", p.lit > 0.5 || (!!R3 && R3.marks === false && p.mk > 0.5));
+      p.dim = (p.dim || 0) + (dimWant(p) - (p.dim || 0)) * Math.min(1, dt * 7);
+      p.mk = (p.mk || 0) + (markWant(p) - (p.mk || 0)) * Math.min(1, dt * 7);
+      p.el.classList.toggle("dimmed", p.dim > 0.5);
       p.el.classList.toggle("forming", !!p.fly);
-      // thread: on while it slings the world out; at rest a faint web on wide screens only (phones stay calm)
+      // thread: on while it slings the world out; at rest a faint web wherever the worlds ring the hub (wide screens and phones)
       const flying = p.fly && p.fly.carve;
-      const thrT = flying ? (p.fly.phase !== "fall" ? 1 : 0) : introStyle === "carve" && !tall() && pend.visible && mode !== "game" && p.born && !p.gone ? 1 : 0;
+      const thrT = flying ? (p.fly.phase !== "fall" ? 1 : 0) : introStyle === "carve" && (!tall() || mobile()) && pend.visible && mode !== "game" && p.born && !p.gone ? 1 : 0;
       p.thrT = thrT; p.thr = (p.thr || 0) + (thrT - (p.thr || 0)) * Math.min(1, dt * (thrT ? 14 : 2.5));
       if (p.hot) p.hot = Math.max(0, p.hot - dt * 2.4);
       if (flying) flyCarve(p, dt);
@@ -1064,9 +1196,10 @@ NK.sky = (function () {
     drawGrid();
     if (mode !== "game") { drawFuse(); if (introStyle === "classic") { if (!tall()) drawConstellation(); } else { drawCuts(); drawWeb(); } }
     planets.forEach(drawPlanet);
+    if (mode !== "game") planets.forEach(drawMarks);
     drawDarts();
     drawPendulum();
-    if (mode === "game" && NK.game) NK.game.draw(ctx, dt);
+    if (mode === "game" && NK.game) NK.game.draw(P === BASE ? ctx : gameCtx(), dt);
     drawSparks(dt);
     // sync DOM hit-targets
     planets.forEach((p) => {
@@ -1082,13 +1215,43 @@ NK.sky = (function () {
     if (!raf && !inFrame && !hidden) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   }
 
+  // ---------- theme ----------
+  const env = () => ({ cell, gx0, gy0, dpr, P: Object.assign({}, P, { cyan: RGB.cyan, orange: RGB.orange }) });
+  // js/game.js paints with fixed colours; under another theme they are translated on the way to the canvas.
+  let proxy = null;
+  const GAME = { "255,138,61": "orange", "255,178,122": "ember", "95,243,255": "cyan", "233,251,255": "ice" };
+  function gameCtx() {
+    return proxy || (proxy = new Proxy(ctx, {
+      get: (o, k) => (typeof o[k] === "function" ? o[k].bind(o) : o[k]),
+      set: (o, k, v) => {
+        const m = k === "fillStyle" && /^rgba\((\d+,\d+,\d+),([\d.]+)\)$/.exec(v);
+        o[k] = m && GAME[m[1]] ? (P.flat && +m[2] < 0.2 ? "transparent" : rgba(RGB[GAME[m[1]]], +m[2])) : v;   // flat: a faint halo would hide what is under it
+        return true;
+      }
+    }));
+  }
+  const sitsOut = (th) => mode === "game" && !!th.renderer && th.renderer.game === false;
+  function applyTheme(th) {
+    const own = !sitsOut(th), palette = own && th.palette;
+    P = palette ? Object.assign({}, BASE, palette) : BASE;
+    R3 = (own && th.renderer) || null;
+    ["cyan", "deep", "ice", "orange", "ember", "glow"].forEach((n) => RGB[n].splice(0, 3, ...P[n]));
+    RGB.spice.splice(0, 3, ...(P.spice || accentRGB));
+    glowTrail.length = 0;
+    if (cols) { buildBase(); kick(); }
+  }
+  if (NK.theme) { applyTheme(NK.theme.def()); NK.theme.on(applyTheme); }
+
   // ---------- public ----------
   function init() {
     buildPlanets();
     bindBob();
     layout();
     let rt = 0;
-    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { layout(); if (NK.game && NK.game.active()) NK.game.resize(); }, 120); });
+    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+      // the phone keyboard shrinks the window: don't rearrange the worlds under someone who is typing
+      if (mobile() && Math.round(uni.getBoundingClientRect().width) === W && document.activeElement && document.activeElement.id === "term-input") return;
+      layout(); if (NK.game && NK.game.active()) NK.game.resize(); }, 120); });
     document.addEventListener("visibilitychange", () => { hidden = document.hidden; if (!hidden) kick(); });
     // The visitor keeps their own mouse pointer; the grid glows softly under it, and a fast move leaves a brief trail.
     if (matchMedia("(pointer:fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1106,14 +1269,30 @@ NK.sky = (function () {
   }
 
   const api = {
+    // everything already in its place: nothing burst, nothing mid-flight, the pendulum gently swinging
+    settle() {
+      planets.forEach((p) => { p.gone = false; p.burst = null; p.fly = null; p.scale = 1; p.form = 1; p.el.classList.remove("gone", "forming"); });
+      rings.length = 0; sparks.length = 0; darts.length = 0; cuts.length = 0; holes.length = 0; heat.fill(0);
+      pend.visible = true; pend.scripted = false; pend.grabbed = false; pend.snapped = false;
+      pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * (motion ? 1.2 : 0); pend.vy = 0; bobEl.classList.add("on");
+      kick();
+    },
     init, layout, kick, on: (e, f) => ((listeners[e] = listeners[e] || []).push(f)),
     startIntro, skipIntro: () => { if (mode === "intro") finishIntro(true); },
-    get mode() { return mode; }, set mode(m) { mode = m; kick(); },
+    get mode() { return mode; },
+    set mode(m) {
+      mode = m;
+      const th = NK.theme && NK.theme.def();
+      if (th && th.renderer && th.renderer.game === false) applyTheme(th);
+      kick();
+    },
     get motion() { return motion; },
     setMotion(on) { motion = !!on; kick(); },
     setFire(f) { fire = f; },
     setHover, pin(i) { pinned = i; kick(); },
     burst, ignite, regrow, spark, ring, addHeat,
+    highlight(ids) { const l = (ids || []).map((id) => D.worlds.findIndex((w) => w.id === id)).filter((i) => i >= 0); marks = l.length ? new Set(l) : null; kick(); },
+    aim(i) { aimAt = i; kick(); },
     get planets() { return planets; }, get pivot() { return pivot; }, get pend() { return pend; },
     get size() { return { W, H }; }, measure,
     resetPendulum() { pend.snapped = false; pend.visible = true; pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * 1.2; pend.vy = 0; bobEl.classList.add("on"); kick(); },

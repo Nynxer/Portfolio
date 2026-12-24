@@ -15,6 +15,10 @@ NK.term = (function () {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hooks = {};
+  // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
+  const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
+  const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;
@@ -89,7 +93,17 @@ NK.term = (function () {
   // one prompt everywhere (hero, input, echoed lines): nikhil@universe:~/path$
   const PS = () => `<span class="p-user">nikhil@universe</span><span class="p-dim">:</span><span class="c-path">${esc(pathStr(cwd))}</span><span class="p-dim">$</span> `;
   // After a click or tap: focus the prompt only where there is a mouse, so phones don't pop the on-screen keyboard.
-  const focusSoft = () => { if (matchMedia("(pointer:fine)").matches) input.focus({ preventScroll: true }); };
+  const focusSoft = () => { if (matchMedia("(pointer:fine)").matches && (!phone.matches || asking())) input.focus({ preventScroll: true }); };
+  // Phones keep one row at the bottom: the chips and a >_ button, which swaps the row for the prompt. (CSS; wide screens ignore it.)
+  const phone = matchMedia("(max-width:760px)"), dock = $(".term-dock"), askBtn = $("#term-open"), shutBtn = $("#term-shut");
+  const asking = () => dock.classList.contains("asking");
+  function ask(on) {
+    if (asking() === on) return;
+    dock.classList.toggle("asking", on); askBtn.setAttribute("aria-expanded", String(on));
+    if (on) hooks.ask && hooks.ask();                  // the field has a width now: the placeholder can be measured
+  }
+  function focusInput() { ask(true); input.focus({ preventScroll: true }); updateGhost(); }
+  function shut() { input.value = ""; updateGhost(); ask(false); input.blur(); askBtn.focus({ preventScroll: true }); }
   const openTo = (s) => { const m = String(s).match(/^([^:]{1,20}:)(.*)$/); return m ? `<span class="spice">${esc(m[1])}</span><span class="w">${esc(m[2])}</span>` : `<span class="w">${esc(s)}</span>`; };
   const A = (url, label) => `<a href="${esc(url)}" target="${url.startsWith("mailto:") ? "_self" : "_blank"}" rel="noopener">${esc(label)}</a>`;
   // Focus: only the latest command and its output are at full strength. Older blocks dim; hover one, or tab into it, to read it again.
@@ -114,7 +128,7 @@ NK.term = (function () {
     if (photos) return;
     photos = "loading";
     const load = (src, done) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => { photos = "failed"; document.dispatchEvent(new Event("nk:photos")); }; document.head.appendChild(s); };
-    load("js/figure.js?v=1.12", () => load("js/photos.js?v=1.12", () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
+    load("js/figure.js" + V, () => load("js/photos.js" + V, () => { photos = "ok"; document.dispatchEvent(new Event("nk:photos")); }));
   }
   function drawFigs(root) {
     root.querySelectorAll("canvas.dotfig:not([data-done])").forEach((c) => {
@@ -125,8 +139,10 @@ NK.term = (function () {
       const ref = c.dataset.fig, [wid, pid] = ref.split("/"), w = worldBy(wid), pr = w && w.projects.find((q) => q.id === pid);
       const fig = ref[0] === "@" ? D.person[ref.slice(1)] : pr && pr.figure;
       c.dataset.done = "1";
-      if (!fig || !NK.figure.render(c, fig, Math.min(640, (c.parentElement || out).clientWidth || 360))) c.remove();
-      follow();
+      const bare = c.dataset.bare, inLog = out.contains(c);      // data-bare="alt text": the photo alone, no caption
+      if (!fig || !NK.figure.render(c, bare ? { photo: fig.photo } : fig, Math.min(640, (c.parentElement || out).clientWidth || 360))) c.remove();
+      else if (bare) c.setAttribute("aria-label", bare);
+      if (inLog) follow();
     });
   }
   // CLI scrolling: the page scrolls down so the newest command sits just under the header,
@@ -140,7 +156,8 @@ NK.term = (function () {
       if (!lastCmd || !lastCmd.isConnected) return;       // nothing was run yet: don't move
       let top = lastCmd.getBoundingClientRect().top + scrollY - headerSpace();
       top = Math.max(0, Math.min(top, max));
-      if (Math.abs(top - scrollY) > 2) window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+      // already there: still say so, or a smooth scroll that is on its way elsewhere (clear, back to top) carries the page off
+      window.scrollTo({ top, behavior: reduced || Math.abs(top - scrollY) <= 2 ? "auto" : "smooth" });
     });
   }
   const text = (s, cls) => print(esc(s), cls);
@@ -151,9 +168,11 @@ NK.term = (function () {
 
   def("help ? man", "list commands (help <cmd> for one)", (a) => {
     if (a[0] && C[a[0]]) { const c = C[a[0]]; text(`${c.name} — ${c.desc}${c.usage ? "\nusage: " + c.usage : ""}`); return; }
-    const main = [["ls universe", "see my projects"], ["cd <world>", "step into a world"], ["cat <project>", "read one project"], ["whoami", "about me + highlights"], ["blog", "notes & build logs"], ["contact", "email, GitHub, LinkedIn"], ["resume", "open my résumé"]].filter(([c]) => BLOG || c !== "blog");
+    const main = [["ls universe", "see my projects"], ["cd <world>", "step into a world"], ["cat <project>", "read one project"], ["grep <word>", "find a skill"], ["tour", "30-second walk"], ["theme", "change the look"], ["whoami", "about me + highlights"], ["blog", "notes & build logs"], ["contact", "email, GitHub, LinkedIn"], ["resume", "open my résumé"]].filter(([c]) => BLOG || c !== "blog");
+    // never more than nine rows: past that the fun ones join the dim "also:" line
+    const fun = main.length > 9 ? main.splice(main.findIndex(([c]) => c === "tour"), 2).map(([c]) => c) : [];
     print(`<div class="help-grid">${main.map(([c, d]) => `<span>${c.includes("<") ? F(c.split(" ")[0] + " ", c) : R(c)}</span><span class="d">${esc(d)}</span>`).join("")}</div>`);
-    print(`<span class="dim">also:</span> ${["tree", "experience", "skills", "simple", "motion", "history", "clear"].map((c) => R(c)).join("  ")}`);
+    print(`<span class="dim">also:</span> ${fun.concat(["tree", "experience", "skills", "simple", "motion", "history", "clear"]).map((c) => R(c)).join("  ")}`);
     print(`<span class="dim">everything here is clickable ·</span> <span class="kbd">tab</span> <span class="dim">completes ·</span> <span class="kbd">esc</span> <span class="dim">goes back</span>`);
   });
 
@@ -191,12 +210,14 @@ NK.term = (function () {
     print(`<div class="o-actions">${R("cd ..", "← all worlds")}${R("cd ../" + next.id + " && ls", "next: " + next.name + " →")}</div>`);
   }
 
-  def("cd", "move into a world (cd developer, cd .., cd ~)", (a) => {
+  def("cd", "move into a world (cd developer, cd .., cd ~)", (a, last) => {
     const arg = a[0];
     const r = arg == null ? { kind: "home", path: [] } : resolveLoose(arg);
     if (!r) return text(`cd: no such world or directory: ${arg}  — try ${"ls ~/universe"}`, "err");
     if (r.kind === "project" || r.kind === "file" || r.kind === "post") return text(`cd: not a directory: ${arg} (use cat)`, "err");
     setCwd(r.path);
+    // a world on its own shows its projects, like a click does; with more on the line (`cd x && ls`) that part does the talking
+    if (r.kind === "world" && last) listWorld(r.world);
   }, { usage: "cd <world>", complete: "dir" });
 
   def("pwd", "print working directory", () => text("/home/nikhil" + pathStr(cwd).slice(1)));
@@ -263,8 +284,8 @@ NK.term = (function () {
   def("who", "", (a) => (/real/i.test(a.join(" ")) ? really() : run("whoami", { echo: false })), { hidden: true });
 
   def("experience exp work", "where I've worked and studied", () => {
-    print(`<ul class="o-list">${D.experience.map((e) => `<li><div class="t"><span class="w">${esc(e.role)}</span><span class="dim">${esc(e.org)} · ${esc(e.when)}</span></div><p class="s" style="margin-left:0">${esc(e.what)}</p></li>`).join("")}</ul>`);
-    print(`<p class="o-kicker" style="margin-top:14px">education</p>` + D.education.map((e) => `<p class="ln"><span class="w">${esc(e.what)}</span> <span class="dim">— ${esc(e.org)} · ${esc(e.when)}</span></p>`).join(""));
+    print(`<ul class="o-list xp">${D.experience.map((e) => `<li><div class="t"><span class="w">${esc(tie(e.role))}</span><span class="dim">${esc(tie(e.org))}\u00a0·\u00a0${esc(when(e.when))}</span></div><p class="s" style="margin-left:0">${esc(tie(e.what))}</p></li>`).join("")}</ul>`);
+    print(`<p class="o-kicker" style="margin-top:14px">education</p>` + D.education.map((e) => `<p class="ln"><span class="w">${esc(tie(e.what))}</span>\u00a0<span class="dim">·\u00a0${esc(tie(e.org.replace(/ — /g, "\u00a0—\u2060\u00a0")))}\u00a0·\u00a0${esc(when(e.when))}</span></p>`).join(""));
   });
 
   def("skills stack", "tools I actually use", () => print(`<span class="w">${D.skills.map(esc).join(" · ")}</span>\n<span class="dim">see them in use →</span> ${R("tree")}`));
@@ -277,6 +298,7 @@ NK.term = (function () {
   def("github gh", "open GitHub", () => run("open github", { echo: false }));
   def("linkedin", "open LinkedIn", () => run("open linkedin", { echo: false }));
   def("email mail", "write me an email", () => run("open email", { echo: false }));
+  def("ping", "", () => text(navigator.onLine ? "64 bytes from nikhil: still here" : "offline, but still here"), { hidden: true });
   def("cq", "calling any station", () => {
     text("CQ CQ CQ, this is Nikhil, listening.");
     print(`<span class="dim">no licence yet, just a HAM radio workshop, so email gets through faster:</span> ${A(D.links.email.url, D.links.email.label)} <span class="dim">· 73</span>`);
@@ -288,6 +310,16 @@ NK.term = (function () {
     if (D.person.openTo) text(D.person.openTo, "dim");
     window.open(`${D.links.email.url}?subject=${encodeURIComponent(subject)}`, "_self", "noopener");
   });
+
+  def("theme themes", "change the look", (a) => {
+    const T = NK.theme, name = String(a[0] || "").toLowerCase();
+    if (!name) {
+      print(`<ul class="th-list">${T.list().map((t) => `<li><span class="th-sw" aria-hidden="true">${t.swatch.map((c) => `<i style="background:${esc(c)}"></i>`).join("")}</span><span>${R("theme " + t.name, t.name)}</span><span class="d">${esc(t.desc)}</span><span class="on">${t.name === T.get() ? "on" : ""}</span></li>`).join("")}</ul>`);
+      return;
+    }
+    if (!T.set(name)) return text(`theme: no look called '${a[0]}', try theme`, "err");
+    text(`theme: ${name}`, "dim");
+  }, { usage: "theme [name]" });
 
   def("clear cls", "clear the screen (ctrl+l)", () => { out.innerHTML = ""; lastCmd = null; window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); });
   def("history", "commands you've run", () => text(hist.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join("\n") || "(empty)"));
@@ -301,11 +333,135 @@ NK.term = (function () {
   def("replay", "replay the intro (replay classic for the earlier one)", (a) => { close(); hooks.replay && hooks.replay(a[0]); });
   def("exit close quit q", "close the terminal", () => { close(); });
 
+  // ---------- grep: find a word across projects, experience, skills, highlights and education ----------
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Where the words occur in s, as [start, end]. One or two letters must be a whole word, so `grep go` doesn't find
+  // "Google". (The character before is checked by hand: lookbehind is a syntax error before Safari 16.4.)
+  function spans(s, terms) {
+    const re = new RegExp(terms.map((t) => reEsc(t) + (t.length < 3 ? "(?![a-z0-9+])" : "")).join("|"), "gi"), found = [];
+    for (let m; (m = re.exec(s)); ) {
+      if (m[0].length < 3 && m.index && /[a-z0-9]/i.test(s[m.index - 1])) re.lastIndex = m.index + 1;
+      else found.push([m.index, re.lastIndex]);
+    }
+    return found;
+  }
+  const has = (s, t) => spans(s, [t]).length > 0;
+  function marked(s, terms) {
+    let html = "", at = 0;
+    for (const [from, to] of spans(s, terms)) { html += esc(s.slice(at, from)) + `<mark class="hit">${esc(s.slice(from, to))}</mark>`; at = to; }
+    return html + esc(s.slice(at));
+  }
+  function searchable() {
+    return [
+      ...worlds.flatMap((w) => w.projects.map((p) => ({ title: p.title, cmd: "cat " + p.id, where: w.name, world: w.id, lines: [p.summary, p.tags.join(" · "), p.title] }))),
+      ...D.experience.map((e) => ({ title: e.role, cmd: "experience", where: "experience · " + e.org, lines: [e.what, `${e.org} · ${e.where} · ${when(e.when)}`, e.role] })),
+      ...D.skills.map((s) => ({ title: s, cmd: "skills", where: "skill", lines: [s] })),
+      ...D.person.highlights.map(([a, b]) => ({ title: a, cmd: "whoami", where: "highlights", lines: [b, a] })),
+      ...D.education.map((e) => ({ title: e.what, cmd: "experience", where: "education", lines: [`${e.org} · ${when(e.when)}`, e.what] }))
+    ];
+  }
+  // the matching worlds stay marked until the next command, Esc, or 8 s without the pointer on the results or a world
+  let markT = 0;
+  function clearMarks() { if (!markT) return; clearTimeout(markT); markT = 0; NK.sky.highlight([]); }
+  function armMarks() { clearTimeout(markT); markT = setTimeout(clearMarks, 8000); }
+  document.addEventListener("pointermove", (e) => { if (markT && e.target.closest && e.target.closest(".grep, .planet")) armMarks(); }, { passive: true });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") clearMarks(); }, true);
+
+  def("grep", "find a word in my projects, jobs and skills", (a) => {
+    const terms = a.filter((x) => !x.startsWith("-")).map((x) => x.toLowerCase()).filter(Boolean);
+    const eg = (w) => R("grep " + w);
+    if (!terms.length) return print(`<span class="dim">usage:</span> grep &lt;word&gt;\n<span class="dim">for example</span> ${["python", "go", "robot"].map(eg).join("   ")}`);
+    const hits = searchable().filter((it) => terms.every((t) => has(it.lines.join(" "), t)));
+    const q = terms.join(" ");
+    if (!hits.length) {
+      const two = D.skills.slice(0, 2).map((s) => s.toLowerCase());
+      return print(`<span class="dim">no matches for ${esc(q)}. Not one of mine, yet.</span>\n<span class="dim">try</span> ${two.map(eg).join(" <span class=\"dim\">or</span> ")}`);
+    }
+    const count = (s) => terms.filter((t) => has(s, t)).length;
+    const lit = [...new Set(hits.map((h) => h.world).filter(Boolean))];
+    // on phones the worlds have scrolled away, so name them
+    const where = lit.length ? `<p class="dim grep-worlds">worlds: ${lit.map((id) => esc(worldBy(id).name)).join(", ")}</p>` : "";
+    print(`<div class="grep"><p class="dim">${hits.length} match${hits.length === 1 ? "" : "es"} for ${esc(q)}</p>${where}<ul class="o-list">${hits.map((it) => {
+      const line = it.lines.reduce((best, l) => (count(l) > count(best) ? l : best), it.lines[0]);
+      return `<li><div class="t">${R(it.cmd, it.title)}<span class="dim">${esc(it.where)}</span></div>${line === it.title ? "" : `<p class="s">${marked(line, terms)}</p>`}</li>`;
+    }).join("")}</ul></div>`);
+    if (lit.length) { NK.sky.highlight(lit); armMarks(); }
+  }, { usage: "grep <word>", complete: "skill" });
+
+  // ---------- tour: 30 seconds, hands free ----------
+  const STEP_MS = 5000;
+  let tourState = null;
+  const tourEnd = () => print(`That's the map. Try ${R("grep python")}, or click a world.`);
+  // where the worlds sit under the hero (phones, tablets held upright) the caption can reach up over the lower ones:
+  // bring the current world into view
+  const stacked = () => matchMedia("(max-width:760px), (max-aspect-ratio:10/11)").matches;
+  function reveal(el) {
+    if (!stacked()) return;
+    const name = el.querySelector(".name") || el;
+    const over = name.getBoundingClientRect().bottom + scrollY + 12 - (innerHeight - $(".term-dock").offsetHeight);   // 12: the name clears the bar, drift and all
+    window.scrollTo({ top: Math.max(0, over), behavior: "smooth" });
+  }
+  function tour() {
+    if (tourState || NK.sky.mode !== "idle") return;
+    if (reduced) {
+      print(worlds.map((w) => `<span class="w">${esc(w.name)}</span>  <span class="dim">${esc(w.tagline)}</span>`).join("\n"));
+      return tourEnd();
+    }
+    close();
+    cancelAnimationFrame(followRaf); lastCmd = null;            // stay at the top: the worlds are the show
+    const sky = NK.sky, cap = document.createElement("div");
+    cap.className = "tour-cap";
+    cap.innerHTML = `<p role="status"></p><span class="tour-dots" aria-hidden="true">${worlds.map(() => "<i></i>").join("")}</span><span class="tour-stop" aria-hidden="true">tap to stop</span>`;
+    form.after(cap);                       // under the prompt, where the status line rests: the prompt doesn't move
+    document.body.classList.add("staged", "touring");
+    input.blur(); sky.setHover(-1); sky.regrow();
+    const hint = input.placeholder;
+    input.placeholder = matchMedia("(pointer:coarse)").matches ? "tap to stop" : "any key to stop";
+    const dots = cap.querySelectorAll("i"), line = cap.querySelector("p");
+    let i = 0;
+    const step = () => {
+      if (i >= worlds.length) { stopTour(); tourEnd(); return; }
+      const w = worlds[i];
+      line.innerHTML = `<b>${esc(w.name)}</b> <span class="tl">${esc(w.tagline)}</span>`;
+      dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      sky.pin(i); sky.aim(i); reveal(sky.planets[i].el); i++;
+      tourState.timer = setTimeout(step, STEP_MS);
+    };
+    // any key, click or tap ends it, and does nothing else
+    const onKey = (e) => {
+      if (["Shift", "Control", "Alt", "Meta"].includes(e.key) || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); e.stopImmediatePropagation(); stopTour();
+    };
+    const onPoint = (e) => {
+      const eat = (c) => { c.preventDefault(); c.stopImmediatePropagation(); };
+      window.addEventListener("click", eat, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", eat, true), 600);
+      e.stopImmediatePropagation(); stopTour();
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPoint, true);
+    tourState = { cap, onKey, onPoint, hint, timer: 0 };
+    step();
+  }
+  function stopTour() {
+    if (!tourState) return;
+    const s = tourState; tourState = null;
+    clearTimeout(s.timer);
+    window.removeEventListener("keydown", s.onKey, true);
+    window.removeEventListener("pointerdown", s.onPoint, true);
+    s.cap.remove(); input.placeholder = s.hint;
+    if (scrollY > 0 && stacked()) window.scrollTo({ top: 0, behavior: "smooth" });
+    document.body.classList.remove("staged", "touring");
+    NK.sky.pin(-1); NK.sky.aim(-1); NK.sky.kick();
+    focusSoft();
+  }
+  def("tour", "30-second walk through the worlds", tour);
+
   // hidden
-  def("sling play game", "", () => {
+  def("sling play game", "", (a) => {
     close();
     if (NK.sky.mode !== "idle") return;
-    hooks.game && hooks.game("terminal");
+    hooks.game && hooks.game(String(a[0]).toLowerCase() === "daily" ? "daily" : "terminal");
   }, { hidden: true });
   def("hello hi hey", "", () => print(`hey, I'm Nikhil. Type ${R("help")} or click a planet.`), { hidden: true });
   def("rm rmdir mv", "", () => text("rm: permission denied — the universe is read-only.", "err"), { hidden: true });
@@ -369,10 +525,12 @@ NK.term = (function () {
     } else if (cwd.length === 2) {
       const w = worldBy(cwd[1]), next = worlds[(worlds.indexOf(w) + 1) % worlds.length];
       list = [["cd ..", "← back"], ...w.projects.slice(0, 2).map((p) => ["cat " + p.id, "cat " + p.id]), ["cd ../" + next.id + " && ls", "next world →"]];
+    } else if (matchMedia("(max-width:760px)").matches) {
+      list = [["ls universe", "projects", 1], ["tour", "tour"], ["whoami", "about"], ["blog", "blog"], ["simple", "simple"]].filter(([c]) => BLOG || c !== "blog");
     } else {
-      list = [["ls universe", "projects", 1], ["whoami", "about"], ["blog", "blog"], ["contact", "contact"], ["simple", "simple", 0, "m-only"]].filter(([c]) => BLOG || c !== "blog");
+      list = [["ls universe", "projects", 1], ["tour", "tour"], ["whoami", "about"], ["simple", "simple"]];
     }
-    chipsEl.innerHTML = list.map(([c, l, h, x]) => `<button type="button" class="chip${h ? " hl" : ""}${x ? " " + x : ""}" data-type="${esc(c)}" title="runs: ${esc(c)}">${esc(l)}</button>`).join("");
+    chipsEl.innerHTML = list.map(([c, l, h]) => `<button type="button" class="chip${h ? " hl" : ""}" data-type="${esc(c)}" title="runs: ${esc(c)}">${esc(l)}</button>`).join("");
   }
 
   // There is no window to open or close any more: the log is always part of the page.
@@ -386,7 +544,8 @@ NK.term = (function () {
   const isOpen = () => scrollY > 40;
 
   // ---------- run ----------
-  const hist = (() => { try { const h = JSON.parse(localStorage.getItem("nk.hist") || "[]"); return Array.isArray(h) ? h.filter((x) => typeof x === "string").slice(-60) : []; } catch (_) { return []; } })();
+  const hist = (() => { try { localStorage.removeItem("nk.hist"); } catch (_) {}   // it used to be kept for good
+    try { const h = JSON.parse(sessionStorage.getItem("nk.hist") || "[]"); return Array.isArray(h) ? h.filter((x) => typeof x === "string").slice(-60) : []; } catch (_) { return []; } })();
   let hi = hist.length;
   function tokenize(s) { return (s.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((t) => t.replace(/^["']|["']$/g, "")); }
   // "a && b ; c" → ["a", "b", "c"], but not inside quotes: echo "a; b" stays one command
@@ -408,18 +567,20 @@ NK.term = (function () {
     opts = opts || {};
     line = String(line).trim();
     if (!line) return;
+    stopTour(); clearMarks();
     if (opts.echo !== false) {
       dimOld();
       const p = print(`${PS()}${esc(line)}`, "cmd");
       open();
-      if (opts.history !== false) { if (hist[hist.length - 1] !== line) hist.push(line); if (hist.length > 60) hist.shift(); hi = hist.length; try { localStorage.setItem("nk.hist", JSON.stringify(hist)); } catch (_) {} }
+      if (opts.history !== false) { if (hist[hist.length - 1] !== line) hist.push(line); if (hist.length > 60) hist.shift(); hi = hist.length; try { sessionStorage.setItem("nk.hist", JSON.stringify(hist)); } catch (_) {} }
       lastCmd = p; follow();
     }
-    for (const part of splitCmds(line)) {
+    const parts = splitCmds(line).filter(Boolean);
+    for (const [n, part] of parts.entries()) {
       const [cmd, ...args] = tokenize(part);
       if (!cmd) continue;
       const c = C[cmd.toLowerCase()];
-      if (c) { c.run(args); continue; }
+      if (c) { c.run(args, n === parts.length - 1); continue; }
       // natural-language-ish fallbacks for non-technical visitors
       const low = part.toLowerCase();
       const r = resolveLoose(low) || resolveLoose(cmd);
@@ -432,6 +593,7 @@ NK.term = (function () {
       print(`<span class="err">command not found: ${esc(cmd)}</span>${sug ? ` — did you mean ${R(sug)}?` : ""} <span class="dim">type</span> ${R("help")}`);
     }
     updateGhost();
+    hooks.ran && hooks.ran();                       // the address follows what is shown (main.js)
   }
 
   function lev(a, b) {
@@ -450,13 +612,14 @@ NK.term = (function () {
   // The log persists like a real terminal (`clear` or ctrl+L wipes it); the newest command scrolls to the top.
   let typing = null;
   function type(cmd) {
+    stopTour(); clearMarks();
     if (typing) { clearTimeout(typing); typing = null; const c = out.querySelector(".tcur"); if (c) c.remove(); }
     input.value = ""; updateGhost();
     dimOld();
     const line = print(`${PS()}<span class="typed"></span><span class="tcur" aria-hidden="true"></span>`, "cmd");
     lastCmd = line; open();
     if (hist[hist.length - 1] !== cmd) { hist.push(cmd); if (hist.length > 60) hist.shift(); }
-    hi = hist.length; try { localStorage.setItem("nk.hist", JSON.stringify(hist)); } catch (_) {}
+    hi = hist.length; try { sessionStorage.setItem("nk.hist", JSON.stringify(hist)); } catch (_) {}
     const span = line.querySelector(".typed");
     const done = () => {
       typing = null; span.textContent = cmd;
@@ -487,6 +650,9 @@ NK.term = (function () {
     if (cmd && cmd.complete === "dir") pool = pool.filter((p) => p.endsWith("/")).concat(["..", "~"]);
     if (cmd && cmd.name === "motion") pool = ["on", "off"];
     if (cmd && cmd.name === "replay") pool = ["carve", "classic"];
+    if (cmd && cmd.name === "theme") pool = NK.theme.list().map((t) => t.name);
+    if (cmd && cmd.complete === "skill") pool = D.skills;
+    if (cmd && cmd.name === "sling") pool = ["daily"];
     if (cmd && cmd.name === "help") pool = Object.keys(C).filter((k) => !C[k].hidden && !C[k].alias);
     return [...new Set(pool)].filter((p) => p.toLowerCase().startsWith(cur.toLowerCase())).map((p) => head + p);
   }
@@ -522,12 +688,21 @@ NK.term = (function () {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const v = input.value; input.value = ""; ghost.innerHTML = ""; placeCur();
+    if (phone.matches) { input.blur(); ask(false); }      // the log takes the screen back, the chips return
     if (!v.trim()) { if (!isOpen()) run("help"); return; }
     run(v);
   });
   input.addEventListener("input", updateGhost);
   input.addEventListener("focus", updateGhost);
-  input.addEventListener("blur", () => (ghost.innerHTML = ""));
+  input.addEventListener("blur", () => {
+    ghost.innerHTML = "";
+    setTimeout(() => { if (!input.value.trim() && !form.contains(document.activeElement)) ask(false); }, 0);   // left empty: back to the chips
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape" && phone.matches) { e.preventDefault(); e.stopPropagation(); shut(); } });
+  form.querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (e) => e.preventDefault()));   // ↵ and × keep the keyboard up
+  askBtn.addEventListener("click", focusInput);
+  shutBtn.addEventListener("click", shut);
+  phone.addEventListener("change", renderChips);
   input.addEventListener("keydown", (e) => {
     if (e.key === "Tab" && input.value) { e.preventDefault(); complete(); }
     else if (e.key === "ArrowRight" && ghost.textContent && input.selectionStart === input.value.length) { e.preventDefault(); complete(); }
@@ -545,7 +720,7 @@ NK.term = (function () {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeCur);
   out.addEventListener("click", (e) => {
     const f = e.target.closest("[data-fill]");
-    if (f) { input.value = f.dataset.fill; input.focus({ preventScroll: true }); updateGhost(); return; }
+    if (f) { input.value = f.dataset.fill; focusInput(); return; }
     const b = e.target.closest("[data-run]"); if (!b) return;
     type(b.dataset.run);
     focusSoft();
@@ -558,12 +733,28 @@ NK.term = (function () {
 
   const DEFAULT_STATUS = `<span class="kbd">tab</span> complete <span class="kbd">↑</span> history <span class="kbd">esc</span> back to top`;
   // The keyboard tips are the idle status. At rest (top of the page, nothing typed) they are hidden by the CSS; a real message always shows.
-  function setStatus(html) { status.innerHTML = html || DEFAULT_STATUS; status.classList.toggle("idle", !html); }
+  // Idle, the slot holds two things and the CSS shows one: the resting line on the home screen, the keyboard tips once you type or scroll.
+  let rest = "";
+  function setStatus(html) { status.innerHTML = html || `<span class="st-rest">${rest}</span><span class="st-tips">${DEFAULT_STATUS}</span>`; status.classList.toggle("idle", !html); }
+  function setRest(html) { rest = html; setStatus(""); }
   setStatus("");
+  status.addEventListener("click", (e) => { const b = e.target.closest("[data-run]"); if (b) { type(b.dataset.run); focusSoft(); } });
+
+  // A clean home, for someone coming back after a while: no output, ~, top of the page.
+  function reset() {
+    stopTour(); clearMarks();
+    if (typing) { clearTimeout(typing); typing = null; }
+    cancelAnimationFrame(followRaf); lastCmd = null;
+    out.innerHTML = ""; input.value = ""; updateGhost(); ask(false); input.blur();
+    if (cwd.length) setCwd([]);
+    term.classList.remove("open"); setStatus("");
+    window.scrollTo(0, 0);
+  }
 
   renderChips();
   return {
-    run, type, open, close, isOpen, focus: () => input.focus({ preventScroll: true }), focusSoft, input, setStatus,
+    reset,
+    run, type, open, close, isOpen, drawFigs, focus: focusInput, focusSoft, input, setStatus, setRest,
     get cwd() { return cwd.slice(); }, on: (k, f) => (hooks[k] = f), resolveLoose
   };
 })();

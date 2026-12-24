@@ -4,7 +4,27 @@
    ========================================================================== */
 (function () {
   "use strict";
-  const D = NK.data, sky = NK.sky, term = NK.term, game = NK.game;
+  const D = NK.data, sky = NK.sky, term = NK.term;
+  // Orbit Sling (js/sling-core.js + js/game.js) is fetched the first time it is played; this stands in for it until then.
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";
+  const script = (src) => new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = src + V; s.onload = ok; s.onerror = () => { s.remove(); no(); };
+    document.head.appendChild(s);
+  });
+  let onExit = null, loading = null, starting = false;
+  const game = {
+    active: () => starting || (!!NK.game && NK.game.active()),
+    onKey: (e) => !!NK.game && NK.game.onKey(e),
+    onExit: (f) => (onExit = f),
+    start(how, opts) {
+      if (NK.game) return NK.game.start(how, opts);
+      starting = true;
+      loading = loading || script("js/sling-core.js").then(() => script("js/game.js")).then(() => NK.game.onExit(onExit));
+      loading.then(() => { starting = false; NK.game.start(how, opts); },
+        () => { starting = false; loading = null; setHash(""); term.setStatus("the game didn't load, try again"); });
+    }
+  };
   const $ = (s) => document.querySelector(s);
   const body = document.body;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,15 +35,18 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const note = $("#bio");
-  const PIN = '<svg class="pin" viewBox="0 0 10 14" width="10" height="14" aria-label="Location" role="img">' +
-    [[3,1],[5,1],[7,1],[1,3],[3,3],[7,3],[9,3],[1,5],[3,5],[7,5],[9,5],[3,7],[5,7],[7,7],[3,9],[5,9],[7,9],[5,11],[5,13]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95"/>`).join("") + "</svg>";
-  const bioLines = (arr, cls) => arr.map((l, i) => `<span class="bio-l ${cls}${i ? " ind" : ""}">${i === 0 ? PIN : ""}<span>${esc(l).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span></span>`).join("");
-  // the "doors" close exactly the space the two lines occupy
-  const setGap = () => { const cs = getComputedStyle(note); document.documentElement.style.setProperty("--gap", (note.offsetHeight + parseFloat(cs.marginTop)) + "px"); };
-  window.addEventListener("resize", setGap);
-  requestAnimationFrame(setGap);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(setGap);
-  note.innerHTML = `<span class="bio-in">${bioLines(D.person.about, "bio-long") + bioLines(D.person.aboutShort || D.person.about, "bio-short")}</span>`;
+  // about-line markup (see data.js): **bold**, {{accent}}, [words](command)
+  const bioText = (l) => esc(l)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\{\{(.+?)\}\}/g, '<span class="spice">$1</span>')
+    .replace(/\^\[(.+?)\]\((.+?)\)/g, '<abbr title="$2">$1</abbr>')
+    .replace(/\[(.+?)\]\((.+?)\)/g, '<button type="button" class="run quiet" data-run="$2">$1</button>');
+  const bioLines = (arr, cls) => arr.map((l, i) => `<span class="bio-l ${cls}${i ? " d1" : ""}">${bioText(l)}</span>`).join("");
+  const openLine = D.person.aboutOpen ? bioText(D.person.aboutOpen) : "";
+  note.innerHTML = `<span class="bio-in">${bioLines(D.person.about, "bio-long") + bioLines(D.person.aboutShort || D.person.about, "bio-short")}${openLine ? `<span class="bio-l bio-open d2">${openLine}</span>` : ""}</span>`;
+  term.setRest(openLine);                 // wide screens: the same line rests in the status slot under the prompt
+  note.addEventListener("click", (e) => { const b = e.target.closest("[data-run]"); if (b) { term.type(b.dataset.run); term.focusSoft(); } });
+  $("#skip-hint").textContent = matchMedia("(pointer:coarse)").matches ? "tap to skip" : "press any key to skip";
   $("#nav-resume").href = D.links.resume.url;
   $("#hello-sr").textContent = `${D.person.intro.join(" ")}, ${D.person.sparkLine}:`;
   document.getElementById("hello").setAttribute("aria-label", $("#hello-sr").textContent);
@@ -48,29 +71,53 @@
   // While a full-screen layer (simple view, blog) is open, the page behind it is inert: Tab and screen readers stay in the layer.
   const behind = [$(".skip"), $(".top"), $("#universe"), $("#session")];
   const setBehind = (on) => behind.forEach((el) => { if (el) el.inert = on; });
+  // Simple view: what a recruiter with 30 seconds needs first. Featured projects (and their order) come from `featured` in data.js.
   function renderSimple() {
     const P = D.person, L = D.links;
+    const ext = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+    const plinks = (p) => [p.paper && ext(p.paper, "paper ↗"), p.repo && ext(p.repo, "repo ↗"), p.demo && ext(p.demo, "demo ↗")].filter(Boolean).join(" ");
+    const all = D.worlds.flatMap((w) => w.projects.map((p) => ({ p, w })));
+    const top = all.filter((x) => x.p.featured).sort((a, b) => a.p.featured - b.p.featured);
+    const rest = all.filter((x) => !x.p.featured);
+    const first = (s) => (s.match(/^[\s\S]*?\.(?=\s|$)/) || [s])[0];
+    const row = (title, meta) => `<div class="s-row"><h3>${esc(title)}</h3><span class="s-meta">${esc(meta)}</span></div>`;
     simple.innerHTML = `<div class="simple-in">
       <div class="simple-top"><button type="button" class="pill ghost" id="simple-back">← <span>Back to universe</span></button><button type="button" class="pill ghost" id="simple-print">Print</button></div>
-      <h1>${esc(P.name)}</h1>
-      <p class="lead">${esc(P.role)} · ${esc(P.location)}</p>
-      ${P.openTo ? `<p class="lead"><b>${esc(P.openTo)}</b></p>` : ""}
-      <ul class="o-hl" style="margin:24px 0 28px">${P.highlights.map(([a, b]) => `<li><b>${esc(a)}</b> — ${esc(b)}</li>`).join("")}</ul>
-      ${P.bio.map((b) => `<p>${esc(b)}</p>`).join("")}
-      <div class="links">${["email", "github", "linkedin", "resume"].map((k) => `<a href="${esc(L[k].url)}"${k === "email" ? "" : ' target="_blank" rel="noopener"'}>${esc(k === "resume" ? "Résumé ↗" : L[k].label)}</a>`).join("")}</div>
-      <h2>Projects</h2>
-      ${D.worlds.map((w) => `<section aria-labelledby="sw-${w.id}"><div class="world-h"><h3 id="sw-${w.id}">${esc(w.name)}</h3><span>${esc(w.tagline)}</span></div>
-        <ul>${w.projects.map((p) => `<li class="p"><h3>${esc(p.title)}${p.repo ? ` <a href="${esc(p.repo)}" target="_blank" rel="noopener">repo ↗</a>` : ""}${p.paper ? ` <a href="${esc(p.paper)}" target="_blank" rel="noopener">paper ↗</a>` : ""}</h3><p>${esc(p.summary)}</p><p class="g">${p.tags.map(esc).join(" · ")}</p></li>`).join("")}</ul></section>`).join("")}
+      <header class="s-head">
+        <div>
+          <h1>${esc(P.name)}</h1>
+          <p class="s-line"><span class="s-wide">${esc(P.about[0].replace(/\*\*/g, ""))}</span><span class="s-narrow">${bioText(P.about[0].replace(/\*\*/g, "").replace("AI & Engineering Systems", "^[AIES](AI & Engineering Systems)"))}</span></p>
+          ${P.aboutOpen ? `<p class="s-line">${bioText(P.aboutOpen.replace(/^\[(.+)\]\([^)]*\)$/, "$1"))}</p>` : ""}
+          <div class="links">${["email", "github", "linkedin", "resume"].map((k) => `<a href="${esc(L[k].url)}"${k === "email" ? "" : ' target="_blank" rel="noopener"'}>${esc(k === "email" ? L[k].label : { github: "GitHub", linkedin: "LinkedIn", resume: "Résumé ↗" }[k])}</a>`).join("")}</div>
+        </div>
+        ${P.figure ? `<div class="s-me"><canvas class="dotfig" role="img" data-fig="@figure" data-bare="${esc(P.name)}, as a dot-matrix photo"></canvas></div>` : ""}
+      </header>
+      <ul class="o-hl s-hl">${P.highlights.slice(0, 3).map(([a, b]) => `<li><b>${esc(a)}</b> · ${esc(b)}</li>`).join("")}</ul>
+      <h2>Selected work</h2>
+      <ul>${top.map(({ p, w }) => `<li class="p s-top"><h3>${esc(p.title)} ${plinks(p)}</h3><p>${esc(p.summary)}</p>${p.figure ? `<div class="s-fig"><canvas class="dotfig" role="img" data-fig="${esc(w.id + "/" + p.id)}"></canvas></div>` : ""}<p class="g">${p.tags.map(esc).join(" · ")}</p></li>`).join("")}</ul>
       <h2>Experience</h2>
-      <ul>${D.experience.map((e) => `<li class="p"><h3>${esc(e.role)} · ${esc(e.org)}</h3><p class="dim">${esc(e.when)} · ${esc(e.where)}</p><p>${esc(e.what)}</p></li>`).join("")}</ul>
+      <ul>${D.experience.map((e) => `<li class="p">${row(`${e.role} · ${e.org}`, `${NK.when(e.when)} · ${e.where}`)}<p>${esc(e.what)}</p></li>`).join("")}</ul>
+      <h2>More projects</h2>
+      <ul>${rest.map(({ p }) => `<li class="s-more"><h3>${esc(p.title)} ${plinks(p)}</h3><p>${esc(p.short || first(p.summary))}</p></li>`).join("")}</ul>
       <h2>Education</h2>
-      <ul>${D.education.map((e) => `<li class="p"><h3>${esc(e.what)}</h3><p>${esc(e.org)} · ${esc(e.when)}</p></li>`).join("")}</ul>
+      <ul>${D.education.map((e) => `<li class="p">${row(e.what, NK.when(e.when))}<p>${esc(e.org)}</p></li>`).join("")}</ul>
       <h2>Skills</h2>
       <p>${D.skills.map(esc).join(" · ")}</p>
+      ${P.languages ? `<h2>Languages</h2>
+      <p>${esc(P.languages)}</p>` : ""}
       ${NK.blogOn ? `<h2>Writing</h2>
       <ul>${(NK.posts || []).map((p) => `<li class="p"><h3><a href="#/blog/${esc(p.slug)}">${esc(p.title)}</a></h3><p>${esc(p.summary)}</p></li>`).join("")}</ul>` : ""}
       <p class="dim" style="margin-top:56px;font-size:12px">Prefer typing? Press <span class="kbd">esc</span> and use the terminal.</p>
     </div>`;
+    // no word left alone on a last line: tie the last two together
+    simple.querySelectorAll("p, li, h3").forEach((el) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walk.nextNode()) nodes.push(walk.currentNode);
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const t = nodes[i].textContent.replace(/\s+$/, ""), at = t.lastIndexOf(" ");
+        if (at > 0) { nodes[i].textContent = t.slice(0, at) + "\u00a0" + nodes[i].textContent.slice(at + 1); break; }
+      }
+    });
     $("#simple-back").addEventListener("click", () => showSimple(false));
     $("#simple-print").addEventListener("click", () => window.print());   // a listener, not onclick="": the CSP blocks inline handlers
   }
@@ -81,12 +128,13 @@
       simple.hidden = false; body.style.overflow = "hidden"; setBehind(true);
       sky.setMotion(false);
       simple.scrollTop = 0; simple.focus();
+      term.drawFigs(simple);                       // once it is visible, so the figures can measure their column
       setHash("simple");
     } else {
       if (simple.hidden) return;
       simple.hidden = true; body.style.overflow = ""; setBehind(false);
       sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion")));
-      setHash("");
+      syncHash();
       (simpleOpener && simpleOpener.focus ? simpleOpener : $("#btn-simple")).focus({ preventScroll: true });
     }
   }
@@ -111,8 +159,20 @@
     i.placeholder = w ? `cd ${w.id}` : defaultPH();
   });
   // the one hint at rest: it replaces the two "#" lines that used to sit above the prompt
-  const defaultPH = () => (!matchMedia("(pointer:coarse)").matches ? "click a world, or type help" : innerWidth < 360 ? "tap a world, or type" : "tap a world, or type help");
-  term.input.placeholder = defaultPH();
+  const homePH = () => (!matchMedia("(pointer:coarse)").matches ? "click a world, or type tour" : innerWidth < 360 ? "tap a world, or type" : "tap a world, or type help");
+  // inside a world: the first project and the way back; a narrow prompt keeps the longest version that fits
+  const measurer = document.createElement("canvas").getContext("2d");
+  function defaultPH() {
+    const cwd = term.cwd, w = cwd.length === 2 && D.worlds.find((x) => x.id === cwd[1]);
+    if (!w) return homePH();
+    const first = w.projects[0].id, tries = [`cat ${first}, or cd ..`, `cat ${first}`, "or cd .."];
+    const cs = getComputedStyle(term.input), room = term.input.clientWidth - 14;   // 12px text-indent + a little air
+    measurer.font = `${cs.fontSize} ${cs.fontFamily}`;
+    return tries.find((s) => measurer.measureText(s).width <= room) || "cd ..";
+  }
+  const setPH = () => (term.input.placeholder = defaultPH());
+  setPH();
+  window.addEventListener("resize", setPH);
 
   // pendulum feedback + the hidden game
   sky.on("grab", (on) => term.setStatus(on ? "the pendulum · give it a shake…" : ""));
@@ -121,12 +181,14 @@
   game.onExit((why, s) => {
     setHash("");
     if (why === "won") { term.run(`echo "orbit sling: all beacons lit in ${s.shots} shots"`, { history: false }); }
-    term.setStatus(why === "won" ? "" : "<b>tip</b> — next time just type sling");
+    if (why === "next") { startGame("daily"); return; }                        // from the end of the ordinary game
+    term.setStatus(why === "won" || s.solved ? "" : `<b>tip</b> — next time just type sling${s.daily ? " daily" : ""}`);
     setTimeout(() => term.setStatus(""), 5000);
     $("#bob").focus({ preventScroll: true });
   });
 
   term.on("simple", showSimple);
+  term.on("ask", setPH);
   // Zen mode: while the terminal is open the universe dims and holds still
   const storedMotion = () => (store.get("nk.motion") ? store.get("nk.motion") === "1" : !reduced);
   term.on("zen", (on) => sky.setMotion(on ? false : storedMotion()));
@@ -137,20 +199,27 @@
   const openBlog = (target) => { blog.open(target); setBehind(true); sky.setMotion(false); };
   term.on("blog", (slug) => { term.close(); openBlog(slug); });
   blog.onRoute((r) => setHash(r));
-  blog.onClose(() => { setBehind(false); setHash(""); sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion"))); });
-  term.on("game", (how) => { game.start(how); setHash("sling"); });
-  term.on("cwd", (cwd, w) => setHash(w ? w.id : ""));
-  term.on("close", () => { if (planetOpener && document.body.contains(planetOpener) && planetOpener.classList.contains("planet")) { planetOpener.focus({ preventScroll: true }); } planetOpener = null; });
+  blog.onClose(() => { setBehind(false); setTimeout(syncHash, 0); sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion"))); });
+  function startGame(how) {
+    const daily = how === "daily";
+    game.start(daily ? "terminal" : how, { daily });
+    setHash(daily ? "sling-daily" : "sling");
+  }
+  term.on("game", startGame);
+  term.on("cwd", (cwd, w) => { setPH(); setHash(w ? w.id : ""); });
+  term.on("close", () => { syncHash(); if (planetOpener && document.body.contains(planetOpener) && planetOpener.classList.contains("planet")) { planetOpener.focus({ preventScroll: true }); } planetOpener = null; });
   $("#btn-replay").addEventListener("click", () => { term.close(); note.classList.remove("on"); sky.startIntro(); });
 
   // ---------- keyboard: keyboard-first, mouse optional ----------
   const typingTarget = (el) => el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
   document.addEventListener("keydown", (e) => {
-    const a = document.activeElement;
     if (sky.mode === "intro") {
       if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
-      e.preventDefault(); sky.skipIntro(); return;
+      const typingIn = body.classList.contains("intro");   // the text is still coming: the key only skips
+      sky.skipIntro();
+      if (typingIn) { e.preventDefault(); return; }        // after that the prompt is in use, so the key counts too
     }
+    const a = document.activeElement;
     if (game.active()) { if (game.onKey(e)) e.preventDefault(); return; }
     if (!simple.hidden) { if (e.key === "Escape") { e.preventDefault(); showSimple(false); } return; }
     if (blog.isOpen()) { if (e.key === "Escape" && !typingTarget(a)) { e.preventDefault(); blog.close(); } else if (e.key === "Escape") a.blur(); return; }
@@ -194,17 +263,31 @@
   if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => dock.classList.toggle("stuck", !e.isIntersecting)).observe($("#term-end"));
 
   // ---------- URL hash (deep links; works from file:// too) ----------
-  let hashLock = false;
+  // A hash the site writes by itself is marked in history.state, so a later reload or "back" can drop it. One the visitor
+  // came with (typed, clicked, pasted) stays unmarked, also while opening it rewrites it.
+  let hashLock = false, routing = false;
   function setHash(h) {
     hashLock = true;
     const url = h ? "#/" + h : location.pathname + location.search;
-    try { history.replaceState(null, "", url); } catch (_) {}
+    const state = !h ? null : location.hash === url ? history.state : routing ? null : { nk: 1 };
+    try { history.replaceState(state, "", url); } catch (_) {}
     setTimeout(() => (hashLock = false), 0);
   }
   // Deep links only navigate: the simple view, the game, the blog, a world, a project, or one of a few read-only pages.
   // The hash is never run as a command, so a crafted link can't print text in my name, clear the screen or open the mail app.
   const LINKABLE = ["whoami", "about", "contact", "experience", "skills", "help", "tree"];
   function route() {
+    routing = true;
+    try { return follow(); } finally { routing = false; }
+  }
+  // after a command or closing a view, the address says what is on screen: the world we are in, or nothing
+  function syncHash() {
+    if (routing || game.active() || !simple.hidden || blog.isOpen()) return;
+    const c = term.cwd;
+    setHash(c.length === 2 ? c[1] : "");
+  }
+  term.on("ran", syncHash);
+  function follow() {
     if (hashLock) return false;
     let h = "";
     try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch (_) { return false; }   // a stray "%" in a link
@@ -219,7 +302,7 @@
       return true;
     }
     if (blog.isOpen()) blog.close();
-    if (h === "sling") { game.start("terminal"); return true; }
+    if (h === "sling" || h === "sling-daily") { game.start("terminal", { daily: h === "sling-daily" }); return true; }
     const parts = h.split("/");
     const r = parts.length <= 2 && parts.every((x) => /^[\w.& -]{1,40}$/.test(x)) ? term.resolveLoose(parts.length === 2 ? `~/universe/${parts[0]}/${parts[1]}` : parts[0]) : null;
     if (r && r.kind === "project") { term.run(`cd ~/universe/${r.world.id} && cat ${r.project.id}`); setHash(r.world.id + "/" + r.project.id); return true; }
@@ -230,13 +313,53 @@
   }
   window.addEventListener("hashchange", route);
 
+  // ---------- coming back ----------
+  // A visit starts at a clean home. Links still open what they name.
+  try { history.scrollRestoration = "manual"; } catch (_) {}
+  // one soft fade for text and worlds together, once the saved look has its files
+  function arrive() {
+    if (reduced) return;
+    body.classList.add("arriving");
+    NK.theme.settled(() => requestAnimationFrame(() => body.classList.replace("arriving", "arrived")));
+    setTimeout(() => body.classList.remove("arriving", "arrived"), 2200);
+  }
+  function goHome() {
+    if (term.input.value || game.active() || !simple.hidden || blog.isOpen() || sky.mode !== "idle") return;
+    body.classList.remove("arrived");
+    term.reset(); sky.settle(); setHash("");
+    arrive();
+  }
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt >= 30 * 60000) { hiddenAt = 0; goHome(); }
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) goHome(); });
+
+  // ---------- offline ----------
+  // sw.js keeps a copy of the site. Secure pages only (https, or localhost while developing), never file://.
+  // The path is relative, so the scope is wherever the site lives (/Portfolio/ on GitHub Pages).
+  // Not for visitors who ask to save data: the copy would download everything up front.
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  if ("serviceWorker" in navigator && !saveData && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+    const register = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (document.readyState === "complete") register(); else window.addEventListener("load", register);
+  }
+
   // ---------- boot ----------
   sky.init();
   sky.on("ready", () => {
     note.classList.add("on");
-    if (!route() && matchMedia("(pointer:fine)").matches && !document.activeElement.matches("button,a")) term.focus();
+    if (!route() && matchMedia("(pointer:fine) and (min-width:761px)").matches && !document.activeElement.matches("button,a")) term.focus();
   });
+  const how = (performance.getEntriesByType("navigation")[0] || {}).type;
+  if ((how === "reload" || how === "back_forward") && history.state && history.state.nk) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+  }
+  term.input.value = "";
   const seen = store.get("nk.seen");
-  if (reduced || seen || location.hash) { sky.startIntro(); sky.skipIntro(); }
-  else sky.startIntro();
+  if (reduced || seen || location.hash) {                 // no typing: everything where it belongs, faded in as one
+    arrive(); sky.startIntro(); sky.skipIntro();
+  } else sky.startIntro();
+  if (!location.hash) { scrollTo(0, 0); window.addEventListener("load", () => { if (!location.hash && !term.isOpen()) scrollTo(0, 0); }, { once: true }); }
 })();

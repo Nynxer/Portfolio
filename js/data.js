@@ -34,12 +34,14 @@ NK.data = {
     // Alternatives: "and my mind orbits around", "and I keep swinging between"
     sparkLine: "my curiosity swings between",
     // Shown as a shell comment next to ./hello — the 5-second summary.
-    // Two lines under the headline: where I am, what I am, where I work/study. **bold** = highlight.
+    // Two calm lines under the headline, and one for what I'm after (under the prompt; on phones, under the two).
+    // **bold** = highlight, {{words}} = accent colour, [words](command) = a link that runs the command, ^[SHORT](in full) = an abbreviation.
     about: [
-      "Eindhoven, NL · MSc AI & Engineering Systems @ **TU/e**",
-      "Ex-**Motorola Solutions** · Go, robotics & 3D printing"
+      "MSc AI & Engineering Systems at **TU/e**, Eindhoven",
+      "IEEE [**Best Paper**](cat pluto), ex-Motorola"
     ],
-    aboutShort: ["Eindhoven, NL · MSc AI @ **TU/e**", "Ex-**Motorola Solutions** · Go & robotics"],
+    aboutShort: ["MSc ^[AIES](AI & Engineering Systems) at **TU/e**, IEEE [**Best Paper**](cat pluto)"],   // phones: one line
+    aboutOpen: "[{{Open to}} thesis & internship roles](contact)",
     // Top highlights: shown by `whoami` and at the top of the simple view.
     highlights: [
       ["IEEE Best Paper", "Pluto, a weed-removing robot (CCube 2025)"],
@@ -84,7 +86,7 @@ NK.data = {
   skills: ["Go", "Python", "C++", "Shell", "SQL", "gRPC", "Docker", "MongoDB", "Jenkins", "PyTorch", "OpenCV", "YOLO", "Linux", "CAD", "AutoCAD LISP"],
 
   // Worlds = the planets. `color` is "cyan" or "orange" (orange = hot).
-  // Project fields: repo / demo / paper (links), figure (a labelled dot-matrix photo: see js/figure.js),
+  // Project fields: repo / demo / paper (links), featured: 1..3 (order under "Selected work" in the simple view), short (its one line under "More projects"), figure (a labelled dot-matrix photo: see js/figure.js),
   // dev: true = shown only in dev mode (localhost or ?dev), hidden on the live site.
   worlds: [
     {
@@ -93,9 +95,9 @@ NK.data = {
       tagline: "If I do it twice, I script it.",
       desc: "Mostly Go and shell. I take the manual steps out of other people's work.",
       projects: [
-        { id: "job-scheduler", title: "Remote job scheduler", summary: "Go + gRPC service at Motorola Solutions that runs scripts on remote machines. Saved about 30 minutes per deployment.", tags: ["Go", "gRPC", "Jenkins"] },
-        { id: "audit-automation", title: "Audit automation", summary: "Motorola's internal audits were done by hand in Gmail and Drive. I scripted them against the Google APIs and about 80% of the manual work went away.", tags: ["Go", "Google APIs"] },
-        { id: "drafting-scripts", title: "CAD drafting scripts", summary: "Scripts for ARES Commander and AutoCAD that draw the repetitive electrical and fire-safety details, written for Dhruva Engineering.", tags: ["AutoCAD LISP", "ARES Commander"] },
+        { id: "job-scheduler", featured: 2, title: "Remote job scheduler", summary: "Go + gRPC service at Motorola Solutions that runs scripts on remote machines. Saved about 30 minutes per deployment.", tags: ["Go", "gRPC", "Jenkins"] },
+        { id: "audit-automation", short: "Gmail and Drive audits, scripted: about 80% less manual work.", title: "Audit automation", summary: "Motorola's internal audits were done by hand in Gmail and Drive. I scripted them against the Google APIs and about 80% of the manual work went away.", tags: ["Go", "Google APIs"] },
+        { id: "drafting-scripts", short: "Scripts that draw repetitive electrical and fire-safety details.", title: "CAD drafting scripts", summary: "Scripts for ARES Commander and AutoCAD that draw the repetitive electrical and fire-safety details, written for Dhruva Engineering.", tags: ["AutoCAD LISP", "ARES Commander"] },
         { id: "tasky", dev: true, title: "Tasky", summary: "Task orchestration service that schedules, retries and reports on automated jobs.", tags: ["Go", "PostgreSQL", "Docker"] },
         { id: "go-sim-engine", dev: true, title: "Go-Sim-Engine", summary: "Lightweight deterministic simulation engine for stepping physics and agent models.", tags: ["Go", "Concurrency"] },
         { id: "go-imagepro", dev: true, title: "Go-ImagePro", summary: "Concurrent image-processing pipeline — resize, filter and convert from the command line.", tags: ["Go", "Goroutines", "CLI"] },
@@ -108,9 +110,9 @@ NK.data = {
       tagline: "From eigenfaces to weed-removing robots.",
       desc: "Computer vision and ML, tested on real hardware and messy data.",
       projects: [
-        { id: "pluto", title: "Pluto", summary: "A robot that spots weeds with deep learning and pulls them out. The paper won Best Paper at IEEE CCube 2025.", tags: ["Robotics", "Deep learning", "Computer vision"], paper: "https://ieeexplore.ieee.org/document/11340480" },
-        { id: "attendance", title: "Image Attendance System", summary: "Face-recognition attendance in Python. I compared methods from eigenfaces up to deep networks and gained 20% accuracy.", tags: ["Python", "OpenCV", "Dlib"] },
-        { id: "pdf-summariser", title: "Offline PDF summariser", summary: "Built at Bharat Electronics: summarises PDFs with no internet connection. Multi-threading made it 50% faster.", tags: ["Python", "NLTK", "Hugging Face"] }
+        { id: "pluto", featured: 1, title: "Pluto", summary: "A robot that spots weeds with deep learning and pulls them out. The paper won Best Paper at IEEE CCube 2025.", tags: ["Robotics", "Deep learning", "Computer vision"], paper: "https://ieeexplore.ieee.org/document/11340480" },
+        { id: "attendance", short: "Face recognition in Python, 20% more accurate.", title: "Image Attendance System", summary: "Face-recognition attendance in Python. I compared methods from eigenfaces up to deep networks and gained 20% accuracy.", tags: ["Python", "OpenCV", "Dlib"] },
+        { id: "pdf-summariser", short: "Offline PDF summaries, 50% faster with multi-threading.", title: "Offline PDF summariser", summary: "Built at Bharat Electronics: summarises PDFs with no internet connection. Multi-threading made it 50% faster.", tags: ["Python", "NLTK", "Hugging Face"] }
       ]
     },
     {
@@ -119,7 +121,7 @@ NK.data = {
       tagline: "Paid work since day one.",
       desc: "I run a small print business. Paying customers keep me honest about tolerances.",
       projects: [
-        { id: "printsmithz", title: "PrintSmithz", summary: "Design, print, deliver. Prototype frames for an AR-glasses startup, and one-off pieces like e-ink keychains.", tags: ["3D printing", "CAD", "Business"] }
+        { id: "printsmithz", short: "My 3D-printing business: prototypes and one-off pieces.", title: "PrintSmithz", summary: "Design, print, deliver. Prototype frames for an AR-glasses startup, and one-off pieces like e-ink keychains.", tags: ["3D printing", "CAD", "Business"] }
       ]
     },
     {
@@ -128,7 +130,7 @@ NK.data = {
       tagline: "Small builds for people I know.",
       desc: "Things I make when nobody's paying.",
       projects: [
-        { id: "inkiniki", title: "Inkiniki", summary: "A pocket e-paper reader I made for my friends before moving to the Netherlands. It holds books, photos, to-do lists and quotes, uploaded over Wi-Fi from a page the device serves itself.", tags: ["ESP32", "E-paper", "3D printing"],
+        { id: "inkiniki", featured: 3, title: "Inkiniki", summary: "A pocket e-paper reader I made for my friends before moving to the Netherlands. It holds books, photos, to-do lists and quotes, uploaded over Wi-Fi from a page the device serves itself.", tags: ["ESP32", "E-paper", "3D printing"],
           figure: {
             photo: "inkiniki-hand",
             labels: [["e-paper screen on a Heltec ESP32 board", 0.6, 0.52], ["3D-printed case", 0.8, 0.72]],
@@ -144,7 +146,7 @@ NK.data = {
       tagline: "Top 10 of 150+ teams.",
       desc: "Short deadline, working demo.",
       projects: [
-        { id: "traffic-signals", title: "Intelligent Traffic Signals", summary: "Real-time traffic analysis with YOLOv5 in Docker containers, 85% vehicle recognition. Top 10 of 150+ teams at 0x.Day Pondicherry.", tags: ["Python", "YOLOv5", "Docker"] }
+        { id: "traffic-signals", short: "YOLOv5 traffic analysis. Top 10 of 150+ teams.", title: "Intelligent Traffic Signals", summary: "Real-time traffic analysis with YOLOv5 in Docker containers, 85% vehicle recognition. Top 10 of 150+ teams at 0x.Day Pondicherry.", tags: ["Python", "YOLOv5", "Docker"] }
       ]
     }
   ]

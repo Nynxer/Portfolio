@@ -22,9 +22,13 @@ NK.figure = (function () {
       const r = px.charCodeAt(3 * i), g = px.charCodeAt(3 * i + 1), b = px.charCodeAt(3 * i + 2);
       if (r | g | b) list.push(i % d.w, (i / d.w) | 0, `rgb(${r},${g},${b})`, Math.random());
     }
-    return { w: d.w, h: d.h, list };
+    return { w: d.w, h: d.h, list, px, key, seed: Array.from({ length: d.w * d.h }, Math.random) };
   }
+  const DEFAULTS = Object.assign({ frame: "rgba(143,169,176,.25)" }, C);
+  const themed = () => (NK.theme ? NK.theme.figure() : null);
   function drawDots(g, D, x, y, w, rev) {
+    const T = themed();
+    if (T) return T.dots(g, D, x, y, w, rev, D.seed);      // a theme's own greys (js/theme.js)
     const p = w / D.w, s = Math.max(1, p * 0.74), L = D.list;
     for (let q = 0; q < L.length; q += 4) { if (L[q + 3] > rev) continue; g.fillStyle = L[q + 2]; g.fillRect(x + L[q] * p, y + L[q + 1] * p, s, s); }
   }
@@ -34,10 +38,10 @@ NK.figure = (function () {
     g.setLineDash([]);
   }
   function pin(g, x, y, n) {
-    const a = accent();
-    g.fillStyle = "rgba(4,6,10,.85)"; g.beginPath(); g.arc(x, y, n ? 8 : 4.5, 0, Math.PI * 2); g.fill();
+    const a = themed() ? themed().accent : accent();
+    g.fillStyle = themed() ? themed().paper : "rgba(4,6,10,.85)"; g.beginPath(); g.arc(x, y, n ? 8 : 4.5, 0, Math.PI * 2); g.fill();
     g.fillStyle = a; g.beginPath(); g.arc(x, y, n ? 6.5 : 2.6, 0, Math.PI * 2); g.fill();
-    if (n) { g.fillStyle = "#04060A"; g.font = `700 9px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), x, y + 0.5); g.textAlign = "left"; }
+    if (n) { g.fillStyle = themed() ? themed().paper : "#04060A"; g.font = `700 9px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), x, y + 0.5); g.textAlign = "left"; }
   }
   function wrap(g, text, maxW) {
     const words = text.split(" "), lines = []; let cur = "";
@@ -86,7 +90,7 @@ NK.figure = (function () {
             pin(g, it.ax, it.ay);
             g.fillStyle = C.text; it.lines.forEach((l, k) => g.fillText(l, x0, ly + k * LH));
           }
-          if (I) { g.fillStyle = C.dim; g.fillText(fig.inset.label, x0, iy + 10); g.strokeStyle = "rgba(143,169,176,.25)"; g.strokeRect(x0 - 4.5, iy + 13.5, iw + 9, ih + 9); }
+          if (I) { g.fillStyle = C.dim; g.fillText(fig.inset.label, x0, iy + 10); g.strokeStyle = C.frame; g.strokeRect(x0 - 4.5, iy + 13.5, iw + 9, ih + 9); }
           g.fillStyle = C.dim; g.fillText(fig.caption || "", 0, H - 8);
         }
       };
@@ -110,7 +114,7 @@ NK.figure = (function () {
           pin(g, it.ax, it.ay, it.n); pin(g, 8, it.y + 6, it.n);
           g.fillStyle = C.text; it.lines.forEach((l, k) => g.fillText(l, 24, it.y + 10 + k * LH));
         }
-        if (I) { g.fillStyle = C.dim; g.fillText(fig.inset.label, 0, iy + 10); g.strokeStyle = "rgba(143,169,176,.25)"; g.strokeRect(-0.5, iy + 13.5, iw + 1, ih + 9); }
+        if (I) { g.fillStyle = C.dim; g.fillText(fig.inset.label, 0, iy + 10); g.strokeStyle = C.frame; g.strokeRect(-0.5, iy + 13.5, iw + 1, ih + 9); }
         g.fillStyle = C.dim; capLines.forEach((l, k) => g.fillText(l, 0, H - 8 - (capLines.length - 1 - k) * LH));
       }
     };
@@ -123,11 +127,16 @@ NK.figure = (function () {
     cv.width = Math.ceil(L.W * dpr); cv.height = Math.ceil(L.H * dpr);
     cv.style.width = L.W + "px"; cv.style.height = L.H + "px";
     cv.setAttribute("aria-label", [fig.caption, ...(fig.labels || []).map((l) => l[0]), fig.inset && fig.inset.label].filter(Boolean).join(". "));
+    const paint = (rev) => {
+      Object.assign(C, DEFAULTS, themed() ? themed().C : null);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, L.W, L.H);
+      L.paint(g, rev);
+    };
+    if (NK.theme) NK.theme.on(() => { if (cv.isConnected) paint(1); });
     const t0 = performance.now();
     (function frame(now) {
       const rev = reduced ? 1 : Math.min(1, (now - t0) / 600);   // the dots light up in random order, then the labels appear
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, L.W, L.H);
-      L.paint(g, rev);
+      paint(rev);
       if (rev < 1) requestAnimationFrame(frame);
     })(t0);
     return true;

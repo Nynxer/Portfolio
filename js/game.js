@@ -19,7 +19,19 @@ NK.game = (function () {
   let map = { s: 1, ox: 0, oy: 0, rot: false };
   let drag = null, onExit = null;
 
-  const lvl = () => S.LEVELS[lvlI];
+  let day = null, marks = [], saved = null, copiedT = 0;      // daily: today's level, one entry per shot (true = hit), today's stored result
+  const lvl = () => day || S.LEVELS[lvlI];
+  const STORE = "nk.sling.daily";
+  function loadDay(key) {
+    try { const r = JSON.parse(localStorage.getItem(STORE) || "null"); return r && r.key === key && /^0*1?$/.test(r.marks) ? r : null; } catch (_) { return null; }
+  }
+  const solved = (r) => !!r && r.marks.endsWith("1");
+  // saved from the first launch, so leaving and coming back continues the same attempt
+  function saveDay() {
+    const r = { key: day.key, marks: marks.map((h) => (h ? "1" : "0")).join("") };
+    try { localStorage.setItem(STORE, JSON.stringify(r)); } catch (_) {}
+    return r;
+  }
   const portrait = () => { const { W, H } = sky.size; return H > W * 1.05; };
 
   // virtual → screen
@@ -55,7 +67,9 @@ NK.game = (function () {
   }
 
   function setHud() {
-    hudTop.innerHTML = `Orbit sling · level <b>${lvlI + 1}</b>/${S.LEVELS.length} · ${lvl().name} · shots <b>${shots}</b>`;
+    hudTop.innerHTML = day
+      ? `Orbit sling <b>#${day.n}</b> · ${day.n ? "daily" : "practice"} · shots <b>${shots}</b>`
+      : `Orbit sling · level <b>${lvlI + 1}</b>/${S.LEVELS.length} · ${lvl().name} · shots <b>${shots}</b>`;
     const touch = matchMedia("(pointer:coarse)").matches;
     hudHelp.textContent = touch
       ? "pull back to aim, let go to launch"
@@ -63,9 +77,12 @@ NK.game = (function () {
   }
   function say(html, ms) { hudMsg.innerHTML = html; msgT = ms ? performance.now() + ms : 0; }
 
-  function start(how) {
+  function start(how, opts) {
     if (on) return;
-    on = true; st = "enter"; lvlI = 0; shots = 0; total = 0; comet = null; trail = []; angle = -0.1; power = 0.55;
+    day = opts && opts.daily ? S.daily(new Date()) : null;
+    const kept = day && loadDay(day.key);
+    saved = solved(kept) ? kept : null; marks = kept && !saved ? [...kept.marks].map(() => false) : [];
+    on = true; st = "enter"; lvlI = 0; shots = marks.length; total = 0; comet = null; trail = []; angle = -0.1; power = 0.55;
     from = { x: sky.pend.x, y: sky.pend.y };
     enterT = performance.now();
     document.body.classList.add("gaming");
@@ -75,7 +92,9 @@ NK.game = (function () {
     hud.hidden = false;
     sky.mode = "game"; sky.hidePendulum(); sky.setHover(-1);
     fit(); placePlanets(); setHud();
-    say(how === "terminal" ? "The pendulum lets go. Sling the comet into the beacon." : "You snapped the pendulum. Now sling that comet into the beacon.", 3200);
+    if (saved) showDay();
+    else if (day) say(shots ? `Same attempt as before: ${shotsLabel(shots)} so far.` : "One level a day, the same for everyone. Light the beacon.", 3200);
+    else say(how === "terminal" ? "The pendulum lets go. Sling the comet into the beacon." : "You snapped the pendulum. Now sling that comet into the beacon.", 3200);
     addQuit();
     window.addEventListener("pointerdown", pDown, true);
     window.addEventListener("pointermove", pMove, true);
@@ -101,7 +120,7 @@ NK.game = (function () {
     on = false; st = "off"; comet = null; drag = null;
     document.body.classList.remove("gaming", "aiming");
     document.documentElement.classList.remove("gaming"); sky.layout();
-    hud.hidden = true; hudMsg.textContent = "";
+    hud.hidden = true; hudMsg.textContent = ""; hudMsg.classList.remove("card"); setDone(false); clearInterval(copiedT);
     if (quitBtn) { quitBtn.remove(); quitBtn = null; }
     window.removeEventListener("pointerdown", pDown, true);
     window.removeEventListener("pointermove", pMove, true);
@@ -110,7 +129,7 @@ NK.game = (function () {
     sky.planets.forEach((p) => { p.tx = p.sx; p.ty = p.sy; p.tR = p.sR; p.release = true; p.el.classList.remove("off"); });
     sky.mode = "idle";
     sky.resetPendulum();
-    if (onExit) onExit(why, { level: lvlI + 1, shots: total + shots });
+    if (onExit) onExit(why, { level: lvlI + 1, shots: total + shots, daily: !!day, solved: !!(day && solved(loadDay(day.key))) });
   }
 
   function nextLevel() {
@@ -121,6 +140,43 @@ NK.game = (function () {
     say(`Level ${lvlI + 1}: ${lvl().name}`, 1800);
   }
 
+  // ---------- daily result ----------
+  const untilNext = () => {
+    const m = Math.max(1, Math.ceil((86400000 - (Date.now() % 86400000)) / 60000));
+    return `${Math.floor(m / 60)}h ${m % 60}m`;
+  };
+  const shotsLabel = (n) => `${n} shot${n === 1 ? "" : "s"}`;
+  function shareText(r) {
+    const link = document.querySelector('link[rel="canonical"]');
+    return `Orbit Sling #${day.n} · ${shotsLabel(r.marks.length)}\n${[...r.marks].map((m) => (m === "1" ? "🟠" : "⚫")).join("")}\n${link ? link.href : location.origin + location.pathname}#/sling-daily`;
+  }
+  function copy(text) {
+    const old = () => {                                  // plain http and older browsers have no clipboard API
+      const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} t.remove(); return ok ? Promise.resolve() : Promise.reject();
+    };
+    return navigator.clipboard ? navigator.clipboard.writeText(text).catch(old) : old();
+  }
+  // while the result card is up, the aiming help and the world names step out of its way
+  function setDone(v) { hud.classList.toggle("done", v); document.body.classList.toggle("done", v); }
+  function showDay(funShots) {
+    st = "won"; comet = null;
+    const r = saved, n = r.marks.length;
+    hudMsg.classList.add("card"); msgT = 0; setDone(true);
+    shots = funShots || n; setHud();
+    hudMsg.innerHTML = `<b>Orbit Sling #${day.n} · ${shotsLabel(n)}</b>` +
+      `<span class="sq" role="img" aria-label="${n - 1} missed, then a hit">${[...r.marks].map((m) => `<i class="${m === "1" ? "hit" : ""}"></i>`).join("")}</span>` +
+      (funShots ? `<span class="dim">this one, for fun: ${shotsLabel(funShots)}</span>` : "") +
+      `<span class="dim">Next one in <span data-next>${untilNext()}</span></span>` +
+      `<button type="button" class="pill" data-g="copy">Copy result</button>` +
+      `<span><button type="button" class="run" data-g="again">play again for fun</button> · <button type="button" class="run" data-g="quit">back to universe</button></span>`;
+    const q = (g) => hudMsg.querySelector(`[data-g=${g}]`);
+    q("copy").addEventListener("click", () => copy(shareText(r)).then(() => (q("copy").textContent = "Copied"), () => (q("copy").textContent = "Copy failed")));
+    q("again").addEventListener("click", () => { hudMsg.classList.remove("card"); setDone(false); hudMsg.textContent = ""; clearInterval(copiedT); shots = 0; marks = []; trail = []; angle = -0.1; power = 0.55; st = "aim"; setHud(); if (document.activeElement) document.activeElement.blur(); sky.kick(); });
+    q("quit").addEventListener("click", () => stop("quit"));
+    clearInterval(copiedT);
+    copiedT = setInterval(() => { const el = hudMsg.querySelector("[data-next]"); if (el) el.textContent = untilNext(); }, 15000);
+  }
   function win() {
     st = "won";
     let best = null;
@@ -128,14 +184,16 @@ NK.game = (function () {
     const [bx, by] = toScreen(lvl().beacon.x, lvl().beacon.y);
     sky.ring(bx, by, 700, 20, 0.6, 2); sky.spark(bx, by, 60, 260, [255, 138, 61]);
     say(`All ${S.LEVELS.length} beacons lit in <b>${total}</b> shots${best && best < total ? ` (best ${best})` : best && total < best ? " — new best!" : ""}.<br>` +
-      `<button type="button" class="run" data-g="again">play again</button> · <button type="button" class="run" data-g="quit">back to universe</button>`);
-    hudMsg.querySelectorAll("[data-g]").forEach((b) => b.addEventListener("click", () => (b.dataset.g === "again" ? (stop("again"), start("terminal")) : stop("won"))));
+      `<button type="button" class="run" data-g="again">play again</button> · <button type="button" class="run" data-g="quit">back to universe</button>` +
+      `<br><span class="dim">There's a new level every day:</span> <button type="button" class="run" data-g="next">sling daily</button>`);
+    hudMsg.querySelectorAll("[data-g]").forEach((b) => b.addEventListener("click", () => (b.dataset.g === "again" ? (stop("again"), start("terminal")) : stop(b.dataset.g === "next" ? "next" : "won"))));
     const again = hudMsg.querySelector("[data-g=again]"); if (again) again.focus();
   }
 
   function launch() {
     if (st !== "aim") return;
-    shots++; setHud();
+    shots++; marks.push(false); setHud();
+    if (day && !saved) saveDay();
     comet = S.launch(angle, power); trail = []; st = "fly";
     const [x, y] = toScreen(comet.x, comet.y);
     sky.spark(x, y, 10, 120, [255, 138, 61]);
@@ -254,7 +312,9 @@ NK.game = (function () {
         if (res.r === "hit") {
           sky.ring(bx, by, 520, 14, 0.55, 1.2); sky.spark(bx, by, 36, 200, [255, 138, 61]);
           say(`Beacon lit${shots === 1 ? " first try" : ""}.`, 1400);
-          st = "between"; setTimeout(() => on && nextLevel(), 1100);
+          const run = day, fun = saved ? shots : 0;
+          if (run) { marks[marks.length - 1] = true; if (!saved) saved = saveDay(); }
+          st = "between"; setTimeout(() => on && day === run && (run ? showDay(fun) : nextLevel()), 1100);
         } else if (res.r === "crash") {
           const w = NK.data.worlds[res.planet.w];
           sky.spark(cx, cy, 24, 160, [255, 178, 122]);
