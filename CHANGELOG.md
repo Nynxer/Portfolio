@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.2 (24 Dec 2026)
+The photos, redone.
+
+- Sharper (the dots sit on whole pixels), a little brighter in the dark looks, with soft gaps and soft edges
+- Inkiniki's screen is drawn with its real menu, two short labels and metro-map lines
+- `whoami --really` is readable: "outside" from my face, "inside" from my heart a beat later
+- Figures have more room, fit the screen and open large on a click. Inkiniki's turns into the real photo there; photos of me stay dots
+- `cat inkiniki` shows the photo right under its title
+- They print now, in black on white
+
 ## v2.0.1 (24 Dec 2026)
 The intro says one thing at a time.
 

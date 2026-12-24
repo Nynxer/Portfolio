@@ -4,6 +4,9 @@
     python3 tools/dotpic.py          # rebuilds js/photos.js from the list below
 
 Only the tiny grids go into the repo, never the source photos. Needs Pillow (pip install pillow).
+`python3 tools/dotpic.py --full` also writes img/photos/<key>.webp, the real picture behind the dots for the large view:
+the same crop, at most 1600 px and about 200 KB, with all metadata (GPS included) left out.
+
 Each entry: key -> (source image, crop box (l, t, r, b) or None, columns, background)
 background: None (keep everything), "light" (flood-fill a white/grey backdrop from the edges),
 "green" (drop green pixels, e.g. a cutting mat), "vignette" (fade the edges into the dark page; "vignette:0.5,0.35" moves its centre to x, y as fractions),
@@ -17,7 +20,6 @@ PHOTOS = {
     "me":       ("me-utrecht.jpg", (620, 820, 1659, 1640), 150, "vignette:0.52,0.42"),
     "me-tiger": ("me-tiger.jpg",   (120, 0, 2140, 1180), 140, "vignette:0.52,0.42"),
     "inkiniki-hand": ("inkiniki-hand.jpg", (0, 380, 1440, 1500), 140, "vignette"),
-    "inkiniki-menu": ("inkiniki-menu.jpg", (380, 940, 1100, 1300), 150, "mono"),
 }
 
 def grid(path, crop, cols, bgmode):
@@ -70,6 +72,21 @@ def grid(path, crop, cols, bgmode):
             out += bytes((r, g, b))
     return {"w": cols, "h": rows, "px": base64.b64encode(bytes(out)).decode()}
 
+PEOPLE = {"me", "me-tiger"}   # photos of people stay dots on purpose: no web version of these, ever
+
+def full(path, crop, key, root):
+    if key in PEOPLE: return print(f"no full photo for {key}: photos of people stay dots")
+    im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    if crop: im = im.crop(crop)
+    clean = Image.new("RGB", im.size); clean.paste(im)      # pixels only: no EXIF, GPS, colour profile or comments
+    clean.thumbnail((1600, 1600), Image.LANCZOS)
+    os.makedirs(os.path.join(root, "img", "photos"), exist_ok=True)
+    out = os.path.join(root, "img", "photos", key + ".webp")
+    for q in range(82, 30, -6):
+        clean.save(out, "WEBP", quality=q, method=6)
+        if os.path.getsize(out) <= 200_000: break
+    print(f'full: {{ src: "img/photos/{key}.webp", w: {clean.width}, h: {clean.height} }}   ({os.path.getsize(out) // 1000} KB)')
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:   # grids whose original isn't on this machine are kept as they are in js/photos.js
@@ -79,7 +96,9 @@ def main():
         old = {}
     data = {}
     for k, (f, c, n, d) in PHOTOS.items():
-        if os.path.exists(os.path.join(SRC, f)): data[k] = grid(os.path.join(SRC, f), c, n, d)
+        if os.path.exists(os.path.join(SRC, f)):
+            data[k] = grid(os.path.join(SRC, f), c, n, d)
+            if "--full" in sys.argv: full(os.path.join(SRC, f), c, k, root)
         elif k in old: data[k] = old[k]; print(f"kept {k} (no {SRC}/{f} here)")
         else: sys.exit(f"missing {SRC}/{f}")
     with open(os.path.join(root, "js", "photos.js"), "w") as fh:

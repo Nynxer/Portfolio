@@ -204,22 +204,24 @@
   // e-paper: a positive print (dark = ink), fading to paper at the edges like the original's vignette fades to black.
   const paperFigure = {
     C: { text: INK, dim: G2, line: G2, cyan: INK, frame: G1 }, accent: INK, paper: PAPER,
+    ink: { title: INK, note: G2, wire: INK, bright: INK, face: INK, screen: { bg: PAPER, ink: INK, edge: INK } },
     dots(g, D, x, y, w, rev, seed) {
-      const p = w / D.w, s = p * 0.92, screen = /menu/.test(D.key);
+      const p = w / D.w, s = D.solid || p * 0.92;
       const L = new Float32Array(D.w * D.h);
       for (let n = 0; n < L.length; n++) L[n] = (0.3 * D.px.charCodeAt(3 * n) + 0.59 * D.px.charCodeAt(3 * n + 1) + 0.11 * D.px.charCodeAt(3 * n + 2)) / 255;
       // local contrast: push each dot away from the average around it, or a face turns to mud in four greys
       const local = (i, j) => { let sum = 0, n = 0; for (let y = Math.max(0, j - 3); y <= Math.min(D.h - 1, j + 3); y++) for (let x = Math.max(0, i - 3); x <= Math.min(D.w - 1, i + 3); x++) { sum += L[y * D.w + x]; n++; } return sum / n; };
       for (let j = 0; j < D.h; j++) for (let i = 0; i < D.w; i++) {
-        const q = 3 * (j * D.w + i), m = Math.max(D.px.charCodeAt(q), D.px.charCodeAt(q + 1), D.px.charCodeAt(q + 2));
-        const l = L[j * D.w + i], lum = screen ? l : Math.max(0, l + 0.9 * (l - local(i, j)));
+        const l = L[j * D.w + i], lum = Math.max(0, l + 0.9 * (l - local(i, j)));
         let ink;
-        if (screen) ink = m ? 1 : 0;                                  // a screen capture: lit dots are the printed text
-        else {
+        {
           const dx = (i + 0.5) / D.w - 0.52, dy = (j + 0.5) / D.h - 0.45;
           let k = Math.max(0, Math.min(1, 1.5 - 2.1 * Math.sqrt(dx * dx * 1.45 + dy * dy * 1.5))); k = k * k * (3 - 2 * k);
           ink = k < 0.03 ? 0 : (1 - Math.pow(Math.min(1, lum / k), 0.65)) * Math.min(1, k * 1.2);
         }
+        // towards the sides of what shows, the dither thins out to bare paper: no side ends in a straight cut
+        const B = D.box, side = Math.max(0, Math.min(1, Math.min(i + 0.5 - B.x, B.x + B.w - i - 0.5, j + 0.5 - B.y, B.y + B.h - j - 0.5) / (Math.min(B.w, B.h) * 0.15)));
+        ink *= side * side * (3 - 2 * side);
         const level = Math.max(0, Math.min(3, Math.floor(ink * 3 + (BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16)));
         if (!level || seed[j * D.w + i] > rev) continue;
         g.fillStyle = level === 1 ? G1 : level === 2 ? G2 : INK;
@@ -227,27 +229,46 @@
       }
     }
   };
-  function monoFigure(ramp, text, dim) {
+  // One hue has no colour to tell things apart, so each dot is also pushed away from the average around it:
+  // eyes and a smile are a few dots, and would sink into the face otherwise.
+  function relief(D) {
+    if (D.relief) return D.relief;
+    const L = new Float32Array(D.w * D.h), px = D.lit, out = new Float32Array(L.length);
+    for (let n = 0; n < L.length; n++) L[n] = (0.3 * px.charCodeAt(3 * n) + 0.59 * px.charCodeAt(3 * n + 1) + 0.11 * px.charCodeAt(3 * n + 2)) / 255;
+    for (let j = 0; j < D.h; j++) for (let i = 0; i < D.w; i++) {
+      let sum = 0, n = 0;
+      for (let y = Math.max(0, j - 3); y <= Math.min(D.h - 1, j + 3); y++) for (let x = Math.max(0, i - 3); x <= Math.min(D.w - 1, i + 3); x++) { sum += L[y * D.w + x]; n++; }
+      const q = j * D.w + i;
+      out[q] = Math.max(0, Math.min(1, L[q] + 0.7 * (L[q] - sum / n)));
+    }
+    return (D.relief = out);
+  }
+  function monoFigure(ramp, text, dim, panel) {
     const R = ramp.map(hex);
     const tone = (v) => { const f = Math.min(0.999, v) * (R.length - 1), k = f | 0, u = f - k; return `rgb(${[0, 1, 2].map((c) => (R[k][c] + (R[k + 1][c] - R[k][c]) * u) | 0)})`; };
+    // the light parts are spread further than in the colour looks
+    const ink = (v) => tone(Math.pow(v, 1.5) * 1.15);
     return {
-      C: { text, dim, line: rgb(R[1], 0.7), cyan: ramp[2], frame: rgb(R[1], 0.5) }, accent: ramp[2], paper: ramp[0],
+      C: { text, dim, line: rgb(R[1], 0.7), cyan: ramp[2], frame: rgb(R[1], 0.5) }, accent: ramp[2], paper: panel.ground,
+      ink: { title: ramp[3], note: dim, wire: ramp[2], bright: ramp[3], face: ramp[3], screen: { bg: panel.bg, ink: ramp[3], edge: ramp[1] } },
       dots(g, D, x, y, w, rev, seed) {
-        const p = w / D.w, s = Math.max(1, p * 0.74);
+        const p = w / D.w, s = D.dot || Math.max(1, p * 0.8), V = relief(D);
+        NK.figure.soft(g, D, x, y, w, rev, ramp[2], (r, gr, b) => ink((0.3 * r + 0.59 * gr + 0.11 * b) / 255).match(/\d+/g).map(Number), 0.4);
         for (let j = 0; j < D.h; j++) for (let i = 0; i < D.w; i++) {
-          const q = 3 * (j * D.w + i), r = D.px.charCodeAt(q), gr = D.px.charCodeAt(q + 1), b = D.px.charCodeAt(q + 2);
-          if (!(r | gr | b) || seed[j * D.w + i] > rev) continue;
-          g.fillStyle = tone((0.3 * r + 0.59 * gr + 0.11 * b) / 255 * 1.1);
+          const q = j * D.w + i;
+          if (V[q] <= 0 || D.fade[q] < 0.02 || seed[q] > rev) continue;
+          g.globalAlpha = D.fade[q]; g.fillStyle = ink(V[q]);
           g.fillRect(x + i * p, y + j * p, s, s);
         }
+        g.globalAlpha = 1;
       }
     };
   }
 
   register({ name: "amber", desc: "an old amber monitor", ground: "#0B0702", swatch: ["#0B0702", "#5A3E12", "#9A6A1E", "#D6922A", "#FFC861"], palette: AMBER,
-    figure: monoFigure(["#3A2808", "#9A6A1E", "#D6922A", "#FFD98A"], "#EBB055", "#B8842F") });
+    figure: monoFigure(["#3A2808", "#9A6A1E", "#D6922A", "#FFD98A"], "#EBB055", "#B8842F", { ground: "#0B0702", bg: "#1D1406" }) });
   register({ name: "phosphor", desc: "green, with a slow trail", ground: "#030A05", swatch: ["#030A05", "#24482F", "#4E9A62", "#6AC07E", "#A6FFB8"], palette: PHOSPHOR,
-    figure: monoFigure(["#12301C", "#4E9A62", "#6AC07E", "#BEFFCD"], "#8BDC9E", "#66B27A") });
+    figure: monoFigure(["#12301C", "#4E9A62", "#6AC07E", "#BEFFCD"], "#8BDC9E", "#66B27A", { ground: "#030A05", bg: "#0B1B10" }) });
   register({ name: "epaper", desc: "paper, ink and four greys", ground: PAPER, swatch: [PAPER, G1, G2, INK, INK], palette: EPAPER, renderer: EPAPER_R, figure: paperFigure });
   register({ name: "subpixel", desc: "the screen under a magnifier", ground: "#04060A", swatch: ["#04060A", "#FF2E28", "#1EFF46", "#2E5CFF", "#E9FBFF"], palette: SUBPIXEL, renderer: SUB_R });
 })();

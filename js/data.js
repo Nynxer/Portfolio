@@ -25,7 +25,13 @@ NK.data = {
     // Dot-matrix photos (js/figure.js + js/photos.js, built by tools/dotpic.py): the photo under the name in `whoami`,
     // and the easter egg for `whoami --really` / `who am i really`.
     figure: { photo: "me", caption: "Oudegracht, Utrecht · August 2026" },
-    really: { photo: "me-tiger", caption: "outside :D   ·   inside (°□°;)" },
+    really: {
+      photo: "me-tiger", say: "Outside: smiling. Inside: panicking, next to a roaring tiger.",
+      labels: [      // both are about me: one pin at the edge of my face, one over my heart
+        { title: "outside", note: ":D", face: true, at: [0.787, 0.21], pin: [0.662, 0.17], to: 0.02 },
+        { title: "inside", note: "(°□°;)", face: true, at: [0.735, 0.39], to: 0.82, beat: 600 }
+      ]
+    },
     // What I'm looking for — shown by whoami, contact and the simple view.
     openTo: "Open to: thesis & internship roles in the Brainport region (AI, robotics, embedded)",
     // The headline. The last line ends with the colon that becomes the pendulum.
@@ -132,10 +138,13 @@ NK.data = {
       projects: [
         { id: "inkiniki", featured: 3, title: "Inkiniki", summary: "A pocket e-paper reader I made for my friends before moving to the Netherlands. It holds books, photos, to-do lists and quotes, uploaded over Wi-Fi from a page the device serves itself.", tags: ["ESP32", "E-paper", "3D printing"],
           figure: {
-            photo: "inkiniki-hand",
-            labels: [["e-paper screen on a Heltec ESP32 board", 0.6, 0.52], ["3D-printed case", 0.8, 0.72]],
-            inset: { photo: "inkiniki-menu", label: "on screen: the menu" },
-            caption: "inkiniki · pocket e-paper reader · uploads over Wi-Fi"
+            photo: "inkiniki-hand", alt: "Inkiniki, held in one hand",
+            full: { src: "img/photos/inkiniki.webp", w: 1200, h: 933 },      // asked for only when the figure is opened large
+            labels: [
+              { title: "The screen", note: "e-paper, Heltec ESP32", at: [0.66, 0.43], screen: true },
+              { title: "The case", note: "3D-printed", at: [0.79, 0.71] }
+            ],
+            screen: { title: "Inkiniki", status: "USB", items: ["Continue reading", "Books", "Gallery", "List", "Quotes"] }
           } },
         { id: "home-nas", dev: true, title: "Home NAS", summary: "Self-hosted network storage on a Raspberry Pi.", tags: ["Raspberry Pi", "Linux"] }
       ]

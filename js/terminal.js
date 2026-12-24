@@ -18,7 +18,7 @@ NK.term = (function () {
   // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
   const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
   const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
-  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.1"
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.2"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;
@@ -137,11 +137,15 @@ NK.term = (function () {
         loadPhotos(); document.addEventListener("nk:photos", () => drawFigs(root), { once: true }); return;
       }
       const ref = c.dataset.fig, [wid, pid] = ref.split("/"), w = worldBy(wid), pr = w && w.projects.find((q) => q.id === pid);
-      const fig = ref[0] === "@" ? D.person[ref.slice(1)] : pr && pr.figure;
+      // photos of people stay dots on purpose: a person's figure never gets a real photo behind it (`full`)
+      const me = ref[0] === "@" && D.person[ref.slice(1)];
+      const fig = ref[0] === "@" ? me && Object.assign({}, me, { full: null }) : pr && pr.figure;
       c.dataset.done = "1";
       const bare = c.dataset.bare, inLog = out.contains(c);      // data-bare="alt text": the photo alone, no caption
-      if (!fig || !NK.figure.render(c, bare ? { photo: fig.photo } : fig, Math.min(640, (c.parentElement || out).clientWidth || 360))) c.remove();
-      else if (bare) c.setAttribute("aria-label", bare);
+      // in the log a figure also has to fit on screen: at most 56% of what shows between the header and the prompt
+      const wide = () => Math.min(640, (c.parentElement || out).clientWidth || 360);
+      const tall = inLog ? () => 0.56 * (innerHeight - headerSpace() - dock.offsetHeight - 28) : 0;
+      if (!fig || !NK.figure.render(c, bare ? { photo: fig.photo, alt: bare } : fig, wide, tall)) c.remove();
       if (inLog) follow();
     });
   }
@@ -149,6 +153,8 @@ NK.term = (function () {
   // showing as much of its output as fits (or simply the bottom, when everything fits).
   let lastCmd = null, followRaf = 0;
   const headerSpace = () => (matchMedia("(max-width:760px)").matches ? 76 : 96);
+  // a resized window: if the newest output has a figure, bring it back into view (it has just resized itself)
+  window.addEventListener("resize", () => { if (lastCmd && out.querySelector(`[data-g="${grp}"] .dotfig`)) requestAnimationFrame(follow); });
   function follow() {
     cancelAnimationFrame(followRaf);
     followRaf = requestAnimationFrame(() => {
@@ -230,7 +236,7 @@ NK.term = (function () {
     if (r.kind === "post") { text(`opening ${r.post.title} …`, "dim"); hooks.blog && hooks.blog(r.post.slug); return; }
     if (r.kind !== "project") return text(`cat: ${a[0]}: Is a directory — try cd ${a[0]}`, "err");
     const { project: p, world: w } = r;
-    print(`<p class="o-kicker">${esc(w.name)} / ${esc(p.id)}.md</p><h2 class="o-title">${esc(p.title)}</h2><p class="o-body">${esc(p.summary)}</p>${p.figure ? figTag(w.id + "/" + p.id) : ""}<p class="o-list g" style="margin:8px 0 0">${p.tags.map(esc).join(" · ")}</p>`);
+    print(`<p class="o-kicker">${esc(w.name)} / ${esc(p.id)}.md</p><h2 class="o-title">${esc(p.title)}</h2>${p.figure ? figTag(w.id + "/" + p.id) : ""}<p class="o-body">${esc(p.summary)}</p><p class="o-list g" style="margin:8px 0 0">${p.tags.map(esc).join(" · ")}</p>`);
     const links = [];
     if (p.paper) links.push(A(p.paper, "read the paper ↗"));
     if (p.repo) links.push(A(p.repo, "source ↗"));

@@ -44,7 +44,10 @@ No build step, no framework, no requests to anyone else. About 260 KB gzipped, t
 - `dev: true` on any world or project in `js/data.js` hides it in prod.
 - Dot-matrix photos: put originals in `photos-src/` (git-ignored), list them in
   `tools/dotpic.py`, run `python3 tools/dotpic.py`, then add a `figure` to a project in `js/data.js`:
-  `{ photo, labels: [[text, x 0–1, y 0–1], …], inset: { photo, label }, caption }`.
+  `{ photo, labels: [{ title, note, at: [x 0–1, y 0–1], screen }], screen: { title, status, items }, caption }`
+  (`screen` draws the device's menu under the label marked `screen: true`; the other options are listed at the top of `js/figure.js`).
+  Photos of people stay dots on purpose. A click opens a figure large. To have the real photo of a thing appear there, put the original in `photos-src/`, run
+  `python3 tools/dotpic.py --full`, and copy the printed `full: { src, w, h }` line into the figure. It loads only on a click.
   It renders under the project text as a labelled diagram (`js/figure.js`); `person.figure` (photo `me`) shows in `whoami`; `person.really` is the `whoami --really` easter egg.
 - When the blog goes live: set `blog: true` and add the Blog line back to `llms.txt`.
 

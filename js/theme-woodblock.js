@@ -529,17 +529,11 @@
   const INK3 = INKS.map(hex), PAPER = INKS.length - 1;
   const prints = new WeakMap();
   function makePrint(D, soft, N) {
-    const { w, h, list } = D, src = new Array(w * h).fill(null);
-    // a screen full of light lettering (the Inkiniki menu) prints as ink on paper, as e-paper really looks
-    if (list.length / 4 < w * h * 0.3) {
-      const cells = new Array(w * h).fill(null);
-      for (let q = 0; q < list.length; q += 4) {
-        const c = list[q + 2].match(/\d+/g).map(Number);
-        if (c[0] + c[1] + c[2] > 150) cells[list[q + 1] * w + list[q]] = N ? "#f1e7d3" : INKS[0];
-      }
-      return cells;
+    const { w, h, px } = D, src = new Array(w * h).fill(null);      // the original tones: the print does its own lifting
+    for (let i = 0; i < w * h; i++) {
+      const c = [px.charCodeAt(3 * i), px.charCodeAt(3 * i + 1), px.charCodeAt(3 * i + 2)];
+      if (c[0] | c[1] | c[2]) src[i] = c;
     }
-    for (let q = 0; q < list.length; q += 4) src[list[q + 1] * w + list[q]] = list[q + 2].match(/\d+/g).map(Number);
     // outside = empty (or nearly black) cells reachable from the border; black inside the picture is real ink
     const out = new Int16Array(w * h).fill(-1), queue = [];
     const empty = (i) => !src[i] || src[i][0] + src[i][1] + src[i][2] < 36;
@@ -667,6 +661,8 @@
     return {
       C: { text: f.text, dim: f.dim, line: f.line, cyan: f.cyan, frame: f.box },
       accent: night() ? "#ff9a7c" : "#97240e", paper: night() ? "#17243f" : "#efe6d2",
+      // the block's own inks; the drawn screen is a sheet of its paper
+      ink: { title: night() ? "#f7eedc" : "#1c1c1a", note: f.dim, wire: f.cyan, bright: f.cyan, face: night() ? "#ffb8a1" : "#7a1d0a", screen: night() ? { bg: "#e9e0cd", ink: "#1c1c1a", edge: "#e9e0cd" } : { bg: "#fbf6ea", ink: "#1c1c1a", edge: "#5b7689" } },
       dots(g, D, x, y, w, rev) { print(g, D, x, y, w, rev, !/inkiniki/.test(D.key)); }   // portraits print soft
     };
   };
