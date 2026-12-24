@@ -6,7 +6,7 @@
    A new worker waits until every tab of the old one is closed: nothing changes mid-visit.
    ========================================================================== */
 "use strict";
-const VERSION = "2.0";                       // the same as every ?v= in index.html (tests/version.test.js)
+const VERSION = "2.0.1";                       // the same as every ?v= in index.html (tests/version.test.js)
 const PREFIX = "nk-portfolio-", CACHE = PREFIX + VERSION;   // the prefix: other projects share this origin on GitHub Pages
 const SHELL = [                              // relative to this file, so it works under any sub-path
   "css/fonts.css", "css/style.css", "css/themes.css", "css/theme-woodblock.css",

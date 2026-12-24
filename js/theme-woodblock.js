@@ -671,6 +671,7 @@
     };
   };
   const renderer = {
+    rise: true,                                        // the intro floats the lanterns up one by one
     // what sky.js leaves out for this theme: its flame, the hub threads, the string, the mark rings
     flame: false, threads: false, string: false, marks: false, ownBurst: true,
     game: false,                                  // Orbit Sling plays on the neutral universe backdrop

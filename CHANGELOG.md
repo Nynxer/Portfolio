@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.0.1 (24 Dec 2026)
+The intro says one thing at a time.
+
+- While there is something to read, everything else holds still; when there is nothing, the motion runs fast. The name, then each fact for as long as it takes to read, then the swing line, then the worlds, named one by one, then the prompt, and "Open to" last
+- No ripple crosses the text any more
+- If you are already ahead of it (over the worlds, scrolling, tabbing on) it plays faster and hands over the prompt. Any key or tap still skips, and what you type is kept
+- `tour` lets the pendulum arrive before the caption, and pauses between worlds
+- The sky lanterns rise into place one by one
+
 ## v2.0 (24 Dec 2026)
 A calmer home, a few things to play with, other looks, and it works offline.
 

@@ -18,7 +18,7 @@ NK.term = (function () {
   // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
   const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
   const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
-  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0"
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.1"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;
@@ -389,7 +389,8 @@ NK.term = (function () {
   }, { usage: "grep <word>", complete: "skill" });
 
   // ---------- tour: 30 seconds, hands free ----------
-  const STEP_MS = 5000;
+  // each world: the pendulum swings over, then its line appears and stays as long as it takes to read, then a breath
+  const ARRIVE_MS = 750, STEP_MIN = 3200, BREATH_MS = 400;
   let tourState = null;
   const tourEnd = () => print(`That's the map. Try ${R("grep python")}, or click a world.`);
   // where the worlds sit under the hero (phones, tablets held upright) the caption can reach up over the lower ones:
@@ -421,11 +422,16 @@ NK.term = (function () {
     let i = 0;
     const step = () => {
       if (i >= worlds.length) { stopTour(); tourEnd(); return; }
-      const w = worlds[i];
-      line.innerHTML = `<b>${esc(w.name)}</b> <span class="tl">${esc(w.tagline)}</span>`;
-      dots.forEach((d, k) => d.classList.toggle("on", k === i));
-      sky.pin(i); sky.aim(i); reveal(sky.planets[i].el); i++;
-      tourState.timer = setTimeout(step, STEP_MS);
+      const w = worlds[i], n = i++;
+      const then = (ms, f) => (tourState.timer = setTimeout(f, ms));
+      dots.forEach((d, k) => d.classList.toggle("on", k === n));
+      cap.classList.add("hush");
+      sky.aim(n); reveal(sky.planets[n].el);
+      then(ARRIVE_MS, () => {
+        line.innerHTML = `<b>${esc(w.name)}</b> <span class="tl">${esc(w.tagline)}</span>`;
+        cap.classList.remove("hush"); sky.pin(n);
+        then(Math.max(STEP_MIN, sky.readMs(`${w.name} ${w.tagline}`)), () => { cap.classList.add("hush"); sky.pin(-1); then(BREATH_MS, step); });
+      });
     };
     // any key, click or tap ends it, and does nothing else
     const onKey = (e) => {

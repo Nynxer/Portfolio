@@ -160,7 +160,7 @@ body:not(.intro) .hero .prompt{opacity:.4}                     /* zen: once ./he
 .bio{margin:clamp(24px,3.6vh,32px) 0 0;white-space:nowrap;font-size:16px;line-height:1.5;color:var(--text-2)}
 /* the lines hold their place from the start and only fade in: text never moves once it is on screen */
 .bio-l{display:block;opacity:0;transition:opacity .25s var(--ease-out)}
-body.bio-on .bio-l{opacity:1}
+body.bio-on .bio-l,body.playing .bio-l.up{opacity:1}
 body.bio-on .bio-l.d1{transition-delay:.05s}
 body.bio-on .bio-l.d2{transition-delay:.1s}
 .bio-in{display:flex;flex-direction:column;gap:12px}
@@ -207,8 +207,16 @@ body.bio-on .bio-l.d2{transition-delay:.1s}
 .bob{position:absolute;z-index:5;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;touch-action:none;opacity:0;pointer-events:none}
 .bob.on{opacity:1;pointer-events:auto}
 
-.skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0;transition:opacity .6s}
-.intro.playing .skip-hint{opacity:1}
+.skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0}
+.intro.playing .skip-hint{opacity:1;transition:opacity .6s}       /* fades in; goes at once, so it never sits under the buttons */
+/* one voice at a time (the intro's beats are in sky.js): a quiet header until the facts are up, each world's name in its
+   turn, and "Open to" last */
+body.playing .top{opacity:.45;transition:none}
+body.playing.facts-up .top{opacity:1;transition:opacity .6s var(--ease-out)}
+body.playing .planet:not(.named) .lbl,body.playing .planet:not(.named) .gl{opacity:0}
+body.playing .planet.named .lbl,body.playing .planet.named .gl{opacity:1}
+body.playing:not(.invite) .term-status{opacity:0!important}
+.intro.playing .term{animation:none}
 .intro .term{opacity:0;pointer-events:none}
 /* if the scripts never arrive, nothing removes `intro`: after 6s the terminal shows itself anyway */
 .intro .term{animation:term-anyway .01s linear 6s forwards}
@@ -394,6 +402,8 @@ body.touring .term-out,body.touring .term-status,body.touring .chips{display:non
 body.touring .planet{pointer-events:none}
 .tour-cap{margin:16px 0 0;font-size:14px;line-height:1.6;color:var(--text-2)}        /* takes the status line's place, same gap */
 .tour-cap p{margin:0 0 12px;min-height:3.2em}
+.tour-cap b,.tour-cap .tl{transition:opacity .25s var(--ease-out)}
+.tour-cap.hush b,.tour-cap.hush .tl{opacity:0}
 .tour-stop{display:none}
 .tour-cap b{display:block;color:var(--white)}
 /* phones: the caption is exactly as tall as the chip row it replaces, so no world is covered */

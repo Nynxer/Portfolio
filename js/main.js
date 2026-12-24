@@ -215,9 +215,8 @@
   document.addEventListener("keydown", (e) => {
     if (sky.mode === "intro") {
       if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
-      const typingIn = body.classList.contains("intro");   // the text is still coming: the key only skips
-      sky.skipIntro();
-      if (typingIn) { e.preventDefault(); return; }        // after that the prompt is in use, so the key counts too
+      sky.skipIntro();                                     // and the key still counts: typing lands in the prompt
+      if (e.key === " ") e.preventDefault();
     }
     const a = document.activeElement;
     if (game.active()) { if (game.onKey(e)) e.preventDefault(); return; }

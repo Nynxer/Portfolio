@@ -317,8 +317,18 @@ NK.sky = (function () {
     }
     heatAny = true;
   }
-  function ring(x, y, speed, width, amp, life, ignite, lag) { rings.push({ x, y, t0: t, speed, width, amp, life, ignite: !!ignite, lag: lag || 0 }); kick(); }
+  function ring(x, y, speed, width, amp, life, ignite, lag) {
+    const b = mode === "intro" && intro && intro.box;
+    if (b) {
+      const room = Math.hypot(Math.max(b.l - x, 0, x - b.r), Math.max(b.t - y, 0, y - b.b)) - 2 * width;
+      if (room < 16) return;
+      life = Math.min(life, (room + (lag || 0)) / speed);
+    }
+    rings.push({ x, y, t0: t, speed, width, amp, life, ignite: !!ignite, lag: lag || 0 }); kick();
+  }
   function spark(x, y, n, spd, col, flint) {
+    const b = mode === "intro" && intro && intro.box;       // nor do embers fly into it
+    if (b) spd = Math.min(spd, Math.hypot(Math.max(b.l - x, 0, x - b.r), Math.max(b.t - y, 0, y - b.b)) * 0.8);
     for (let k = 0; k < n; k++) {
       const a = flint ? -Math.PI / 2 + (Math.random() - 0.5) * 2.6 : Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.9);
       sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: flint ? 0.3 + Math.random() * 0.3 : 0.8, flint: !!flint, col: col || RGB.ember });
@@ -491,40 +501,115 @@ NK.sky = (function () {
     caret.style.transform = `translate(${x - u.left + Math.max(3, fs * 0.08)}px, ${y - u.top - h / 2}px)`;
   }
 
-  function script() {
-    const P = D.person, els = typedEls();
-    // quick: the headline is up by about 1.1s, then the about lines fade in while the swing line types
-    const segs = [[els[0], "./hello", 24, 30], [els[1], P.intro[0], 24, 32], [els[2], P.intro[1], 24, 32], [els[3], P.sparkLine, 20, 26]];
-    const steps = []; let at = 100, igniteAt = 0, bioAt = 0;
-    const cue = Math.max(1, P.sparkLine.indexOf("swing"));      // sparks start as "swing…" is typed
-    segs.forEach(([el, txt, a, b], si) => {
-      for (let k = 1; k <= txt.length; k++) {
-        const ch = txt[k - 1];
-        at += a + Math.random() * (b - a) + (ch === "," ? 60 : ch === " " ? 8 : 0);
-        steps.push([at, el, txt.slice(0, k)]);
-        if (si === 3 && k === cue) igniteAt = at;
+  // The intro is a queue of beats with one voice at a time: while there are words to read everything else holds still,
+  // and when there is nothing to read the motion may run fast. A beat starts only when the one before it has finished,
+  // on a clock that advances with the frames, so a slow device or a hidden tab never piles them on top of each other.
+  const NAME_GAP = 350, NAME_AFTER = 0.65, AHEAD = 2.5;
+  // how long a line needs: about 170 ms a word and a little to find it
+  const readMs = (s) => 250 + 170 * String(s).split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+  const wait = (ms, go) => ({ go, tick: (e) => e >= ms });
+  const say = (ms, go) => Object.assign(wait(ms, go), { says: true });   // a beat that puts new words on screen
+  const APART = 320;                          // real time between two of those, however the frames fall
+  function typeBeat(el, txt, per) {
+    let n = 0;
+    return {
+      says: true,
+      go: () => { caret.classList.add("on"); caret.classList.remove("idle"); placeCaret(el); },
+      tick: (e) => {
+        const k = Math.min(txt.length, 1 + Math.floor(e / per));
+        if (k !== n) { n = k; el.textContent = txt.slice(0, k); placeCaret(el); }
+        return e >= txt.length * per;
       }
-      if (si === 2) bioAt = at - 200;                      // as the last letters of the name land
-      at += si === 0 ? 100 : 50;
-    });
-    return { steps, typedEnd: at, igniteAt, bioAt };
+    };
+  }
+  function buildBeats() {
+    const P = D.person, els = typedEls(), beats = [wait(60)];
+    if (els[0].offsetParent) beats.push(typeBeat(els[0], "./hello", 24), wait(210));      // phones leave ./hello out
+    beats.push(typeBeat(els[1], P.intro[0], 22), wait(200, () => caret.classList.add("idle")),
+      typeBeat(els[2], P.intro[1], 52), wait(150, () => caret.classList.add("idle")));    // slower: the name is the point
+    // the facts, one at a time, each held for as long as it takes to read (on phones "Open to" is one of them)
+    for (const line of document.querySelectorAll(".bio-l")) {
+      if (!line.offsetParent) continue;
+      beats.push(say(readMs(line.textContent), () => { caret.classList.remove("on", "idle"); line.classList.add("up"); }));
+    }
+    beats.push(typeBeat(els[3], P.sparkLine, 22));                                        // hands the eye from left to right
+    beats[beats.length - 1].first = () => document.body.classList.add("facts-up");
+    beats.push(wait(200, () => { colonEl.classList.add("on"); measure(); caret.classList.add("idle"); }));
+    beats.push(sparkBeat(), dropBeat(), worldsBeat());
+    beats.push(wait(150, () => { web.pulse = t; ring(pivot.x, pivot.y, 620, 14, 0.2, 1.0); }));
+    beats.push(say(480, () => document.body.classList.remove("intro")));                 // the prompt
+    const status = document.querySelector(".term-status");
+    if (status && status.offsetParent !== null) beats.push(say(250, () => document.body.classList.add("invite")));   // "Open to", last and alone
+    return beats;
+  }
+  // the colon catches and its lower dot swings across to the hub, paying out a thread
+  function sparkBeat() {
+    const DUR = 420;
+    return {
+      go: () => {
+        caret.classList.remove("on", "idle");           // "idle" too: its blink kept the caret showing over the colon
+        colonEl.classList.add("swinging");
+        pend.visible = true; pend.leaping = true; pend.x = anchor.x; pend.y = anchor.y;
+      },
+      tick: (e) => {
+        fuse.q = easeIO(clamp(e / DUR, 0, 1));
+        const [x, y] = fusePt(fuse.q);
+        pend.x = x; pend.y = y;
+        return e >= DUR;
+      }
+    };
+  }
+  function dropBeat() {
+    return {
+      go: () => { pend.leaping = false; fuse.q = 1; ring(pivot.x, pivot.y, 700, 12, 0.55, 1.1, true); spark(pivot.x, pivot.y, 12, 140, RGB.ember); },
+      tick: (e) => { pend.x = pivot.x; pend.y = pivot.y + pend.L * easeOut(clamp(e / 180, 0, 1)); return e >= 180; }
+    };
+  }
+  // The worlds: cut loose (or born, or risen) quicker and quicker, then named one by one in the same order, never two at once.
+  function worldsBeat() {
+    let motionTick, order, named = 0, lastName = -NAME_GAP, saidAt = 0, after = NAME_AFTER;
+    return {
+      go: () => {
+        if (R3 && R3.rise) { const r = planRise(); order = r.order; motionTick = r.tick; after = 0.6; }
+        else if (introStyle === "carve") { const r = planCarve(); order = r.order; motionTick = r.tick; }
+        else { const r = planClassic(); order = r.order; motionTick = r.tick; }
+      },
+      tick: (e) => {
+        motionTick(e);
+        const p = planets[order[named]];
+        if (p && p.born && (t - p.bornAt >= after || !p.fly) && e - lastName >= NAME_GAP && performance.now() - saidAt >= APART / intro.rate) {
+          p.el.classList.add("named"); lastName = e; saidAt = performance.now(); named++;
+        }
+        return named >= order.length && e - lastName >= 200;                 // the last discs finish settling on their own
+      }
+    };
+  }
+  // while the intro plays, no ripple reaches the column of text: it dies out before it gets there
+  function textBox() {
+    const u = uni.getBoundingClientRect(), range = document.createRange(), box = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+    for (const el of document.querySelectorAll(".hero .prompt, #ty-0, #ty-1, .bio-l, .spark, .term-status, .term-ps")) {
+      if (!el.offsetParent) continue;
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      if (!r.width) continue;
+      box.l = Math.min(box.l, r.left - u.left); box.r = Math.max(box.r, r.right - u.left);
+      // where the worlds sit beside the text, the prompt and "Open to" are part of the column too
+      if (tall() && (el.classList.contains("term-status") || el.classList.contains("term-ps"))) continue;
+      box.t = Math.min(box.t, r.top - u.top); box.b = Math.max(box.b, r.bottom - u.top);
+    }
+    return box;
   }
 
   function startIntro(style) {
     introStyle = style === "classic" || style === "carve" ? style : D.intro === "classic" ? "classic" : "carve";
     mode = "intro";
-    document.body.classList.add("intro"); document.body.classList.remove("bio-on");
-    const s = script();
-    const bangAt = Math.max(2200, s.typedEnd + 200);
-    intro = { t0: performance.now(), i: 0, ...s, colonAt: bangAt - 240, bangAt, chromeAt: 1900 };
-    intro.leapAt = intro.bangAt + 80; intro.leapDur = 560;      // the spark swings from the colon over to the hub
-    intro.dropAt = intro.leapAt + intro.leapDur; intro.loopAt = intro.dropAt + 380; intro.loopDur = 720; intro.spin = 620;
-    intro.endAt = intro.loopAt + intro.loopDur * planets.length + FORM * 1000;
-    if (introStyle === "carve") planCarve();
+    document.body.classList.add("intro"); document.body.classList.remove("bio-on", "facts-up", "invite", "playing");
+    intro = { beats: null, n: 0, e: 0, rate: 1, box: null, said: -APART };
     cuts.length = 0; holes.length = 0; web.pulse = -9; pend.spinning = false; pend.leaping = false; fuse.q = 0;
     typedEls().forEach((e) => (e.textContent = ""));
+    document.querySelectorAll(".bio-l").forEach((l) => l.classList.remove("up"));
     colonEl.classList.remove("on", "swinging");
-    planets.forEach((p) => { p.born = false; p.scale = 0; p.fly = null; p.gone = false; p.thr = 0; p.hot = 0; p.form = 1; p.el.classList.remove("born", "gone"); });
+    planets.forEach((p) => { p.born = false; p.scale = 0; p.fly = null; p.gone = false; p.thr = 0; p.hot = 0; p.form = 1; p.el.classList.remove("born", "gone", "named"); });
     pend.visible = false; pend.scripted = true; bobEl.classList.remove("on");
     caret.classList.add("on"); caret.classList.remove("idle");
     heat.fill(0); rings.length = 0; sparks.length = 0;
@@ -532,67 +617,28 @@ NK.sky = (function () {
     kick();
   }
 
-  function introTick(now) {
+  function introTick(ms) {
     document.body.classList.add("playing");             // only an intro that is really playing offers to be skipped
-    const e = now - intro.t0;
-    let changed = null;
-    while (intro.i < intro.steps.length && intro.steps[intro.i][0] <= e) {
-      const [, el, txt] = intro.steps[intro.i++]; el.textContent = txt; changed = el;
-    }
-    if (changed && changed.offsetParent) placeCaret(changed);
-    if (e >= intro.bioAt) document.body.classList.add("bio-on");
-    if (e >= intro.chromeAt) document.body.classList.remove("intro");   // the prompt is usable; the rest is decoration
-    if (e >= intro.colonAt && !colonEl.classList.contains("on")) {
-      colonEl.classList.add("on"); measure();
-      caret.classList.add("idle");
-    }
-    if (e >= intro.igniteAt && e < intro.bangAt) {
-      // flint sparks fly off the typing caret, more and more often, until the colon ignites
-      const k = (e - intro.igniteAt) / (intro.bangAt - intro.igniteAt);
-      intro.flint = (intro.flint || 0) - 16;
-      if (intro.flint <= 0) {
-        intro.flint = 320 - 200 * k + Math.random() * 120;
-        const u = uni.getBoundingClientRect(), c = caret.getBoundingClientRect();
-        spark(c.left - u.left + 2, c.top - u.top + c.height * 0.4, 2 + ((Math.random() * (2 + k * 4)) | 0), 50 + k * 110, RGB.ember, true);
+    if (!intro.beats) intro.beats = buildBeats();
+    if (intro.said === 0) intro.said = performance.now();   // timed from the frame after, when the words are on screen
+    const b = intro.beats[intro.n];
+    if (!b.on) {
+      if (b.says) {                             // after a stall the clock jumps: the words still come one by one
+        if (performance.now() - intro.said < APART / intro.rate) return;
+        intro.said = 0;
       }
+      b.on = true; if (b.first) b.first(); if (b.go) b.go(); intro.box = textBox();
     }
-    if (e >= intro.bangAt && !intro.banged) {
-      intro.banged = true; caret.classList.remove("on", "idle");   // "idle" too: its blink kept the caret showing over the colon
-      ring(anchor.x, anchor.y, 900, 12, 0.9, 1.4, true);
-      ring(anchor.x, anchor.y, 900, 16, 0.4, 1.4, false, 70);
-      spark(anchor.x, anchor.y, 16, 180, RGB.ember, true);
-      colonEl.classList.add("swinging");
-      pend.visible = true; pend.leaping = true; pend.x = anchor.x; pend.y = anchor.y;
-    }
-    if (e >= intro.leapAt && e < intro.dropAt) {            // the colon's lower dot swings across, paying out a thread
-      fuse.q = easeIO((e - intro.leapAt) / intro.leapDur);
-      const [x, y] = fusePt(fuse.q);
-      pend.x = x; pend.y = y;
-    }
-    if (e >= intro.dropAt && !intro.landed) {               // it lands at the hub
-      intro.landed = true; pend.leaping = false; fuse.q = 1;
-      ring(pivot.x, pivot.y, 700, 12, 0.55, 1.1, true);
-      spark(pivot.x, pivot.y, 14, 160, RGB.ember);
-    }
-    if (e >= intro.dropAt && e < intro.loopAt) {
-      const k = easeOut((e - intro.dropAt) / (intro.loopAt - intro.dropAt));
-      pend.x = pivot.x; pend.y = pivot.y + lerp(0, pend.L, k);
-    }
-    if (e >= intro.loopAt && introStyle === "carve") carveTick(e);
-    else if (e >= intro.loopAt) {                         // classic: five equal loops, a ring born at the bob after each
-      const le = e - intro.loopAt, li = Math.floor(le / intro.loopDur), u = le - li * intro.loopDur;
-      if (li < planets.length) {
-        const th = u < intro.spin ? TAU * easeIO(u / intro.spin) : 0.1 * Math.exp(-(u - intro.spin) / 200) * Math.sin((u - intro.spin) / 100);
-        pend.th = u < intro.spin ? th : 0; pend.spinning = u < intro.spin;
-        pend.x = pivot.x + Math.sin(th) * pend.L; pend.y = pivot.y + Math.cos(th) * pend.L;
-        const p = planets[li];
-        if (!p.born && u >= intro.spin) birth(p);
-      } else if (pend.scripted) {
-        pend.spinning = false;
-        pend.scripted = false; pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * 1.4; pend.vy = 0;
-      }
-    }
-    if (e >= intro.endAt) finishIntro(false);
+    intro.e += ms;
+    if (!b.tick(intro.e)) return;
+    intro.n++; intro.e = 0;
+    if (intro.n >= intro.beats.length) finishIntro(false);
+  }
+  // The visitor is ahead of us (over the worlds, scrolling, tabbing on): play the rest faster and hand over the prompt.
+  function hurry() {
+    if (mode !== "intro" || !intro || intro.rate > 1 || !intro.beats) return;
+    intro.rate = AHEAD;
+    document.body.classList.remove("intro");
   }
 
   // The thread from the colon to the hub hangs in a shallow curve; the spark travels along it.
@@ -614,51 +660,48 @@ NK.sky = (function () {
 
   // ----- carve intro -----
   // One segment per world: reel the string to that loop's radius (the wind-up), then one full loop around the colon.
-  // A shorter string spins faster, so the loops quicken as they shrink ("down"), or slow as they grow ("up").
+  // Each loop is quicker than the one before: nothing to read here.
   function planCarve() {
-    const n = planets.length;
+    const n = planets.length, A = 0.34;
     let order = planets.map((p, i) => i), radii;
     if (!tall()) order.sort((a, b) => RING[b % RING.length][2] - RING[a % RING.length][2]);     // biggest world first
     const PAT = [1, 0.82, 0.66, 0.52, 0.4];                   // clearly different sizes, so the cut rings read as concentric circles
     radii = order.map((i, k) => PAT[Math.min(k, PAT.length - 1)]);
     if (D.introOrder === "up") { radii.reverse(); if (!tall()) order.reverse(); }
-    let at = intro.loopAt;
-    intro.segs = order.map((pi, k) => {
-      const wind = k ? 90 : 180, spin = (k ? 1 : 1.25) * 520 * (0.5 + 0.5 * radii[k]);
+    let at = 0;
+    const segs = order.map((pi, k) => {
+      const wind = k ? 70 : 150, spin = (k ? 1 : 1.2) * 360 * (0.5 + 0.5 * radii[k]) * Math.pow(0.9, k);
       const s = { pi, k: radii[k], t0: at, wind, spin };
-      at += wind + spin + 40;
+      at += wind + spin + 30;
       return s;
     });
-    intro.carveEnd = at;
-    intro.beatAt = at + 1300;                  // last disc has fallen, been caught and settled; one beat of stillness
-    intro.endAt = intro.beatAt + 420;
-  }
-  function carveTick(e) {
-    const segs = intro.segs, A = 0.34;
-    if (e < intro.carveEnd) {
-      let k = segs.length - 1;
-      while (k > 0 && e < segs[k].t0) k--;
-      for (let j = 0; j < k; j++) if (!segs[j].done) closeCut(segs[j]);          // a dropped frame never loses a world
-      const s = segs[k], u = e - s.t0, R = s.k * pend.L, prevR = k ? segs[k - 1].k * pend.L : pend.L;
-      let th, len = R;
-      if (u < s.wind) {                                    // anticipation: pull back, reel the string, flare the flame
-        const q = easeOut(u / s.wind); th = -A * q; len = lerp(prevR, R, q);
-        if (!s.flared) { s.flared = true; addHeat(pend.x, pend.y, 0.9 * Math.max(fire, 0.6), 1); }
-      } else if (u < s.wind + s.spin) {                    // the cut
-        th = -A + (TAU + A) * easeIO((u - s.wind) / s.spin);
-        if (!s.cut) { s.cut = { x: pivot.x, y: pivot.y, R, a0: -A, a1: -A, closed: 0 }; cuts.push(s.cut); }
-        s.cut.a1 = th; s.cut.x = pivot.x; s.cut.y = pivot.y; s.cut.R = R;
-      } else {                                             // tiny settle at the bottom
-        const v = u - s.wind - s.spin; th = 0.08 * Math.exp(-v / 160) * Math.sin(v / 90);
-        if (!s.done) closeCut(s);
+    const tick = (e) => {
+      if (e < at) {
+        let k = segs.length - 1;
+        while (k > 0 && e < segs[k].t0) k--;
+        for (let j = 0; j < k; j++) if (!segs[j].done) closeCut(segs[j]);          // a dropped frame never loses a world
+        const s = segs[k], u = e - s.t0, R = s.k * pend.L, prevR = k ? segs[k - 1].k * pend.L : pend.L;
+        let th, len = R;
+        if (u < s.wind) {                                    // anticipation: pull back, reel the string, flare the flame
+          const q = easeOut(u / s.wind); th = -A * q; len = lerp(prevR, R, q);
+          if (!s.flared) { s.flared = true; addHeat(pend.x, pend.y, 0.9 * Math.max(fire, 0.6), 1); }
+        } else if (u < s.wind + s.spin) {                    // the cut
+          th = -A + (TAU + A) * easeIO((u - s.wind) / s.spin);
+          if (!s.cut) { s.cut = { x: pivot.x, y: pivot.y, R, a0: -A, a1: -A, closed: 0 }; cuts.push(s.cut); }
+          s.cut.a1 = th; s.cut.x = pivot.x; s.cut.y = pivot.y; s.cut.R = R;
+        } else {                                             // tiny settle at the bottom
+          const v = u - s.wind - s.spin; th = 0.08 * Math.exp(-v / 160) * Math.sin(v / 90);
+          if (!s.done) closeCut(s);
+        }
+        pend.x = pivot.x + Math.sin(th) * len; pend.y = pivot.y + Math.cos(th) * len;
+      } else {
+        for (const s of segs) if (!s.done) closeCut(s);
+        letGo();                                             // the string pays back out
       }
-      pend.x = pivot.x + Math.sin(th) * len; pend.y = pivot.y + Math.cos(th) * len;
-    } else {
-      for (const s of segs) if (!s.done) closeCut(s);
-      if (pend.scripted) { pend.scripted = false; pend.vx = pend.L * 1.4; pend.vy = 0; }   // let go: the string pays back out
-    }
-    if (e >= intro.beatAt && !intro.pulsed) { intro.pulsed = true; web.pulse = t; ring(pivot.x, pivot.y, 620, 14, 0.2, 1.0); }
+    };
+    return { order, tick };
   }
+  function letGo() { if (pend.scripted) { pend.scripted = false; pend.spinning = false; pend.vx = pend.L * 1.4; pend.vy = 0; } }
   function closeCut(s) {
     s.done = true;
     const R = s.k * pend.L;
@@ -674,7 +717,7 @@ NK.sky = (function () {
       const dx = gx0 + i * cell - pivot.x, dy = gy0 + j * cell - pivot.y, d = Math.hypot(dx, dy);
       if (d < R) slab.push(dx / R, dy / R, cutGlow(d / R));
     }
-    p.born = true; p.el.classList.add("born", "forming");
+    p.born = true; p.bornAt = t; p.el.classList.add("born", "forming");
     p.x = pivot.x; p.y = pivot.y; p.scale = R / p.R; p.form = 0; p.hot = 0; p.thr = 0;
     p.fly = { carve: true, phase: orbiting() ? "spiral" : "fall", t0: t, t1: 0, vx: 0, vy: 0, R0: R, slab };
     if (orbiting()) p.hot = 1;
@@ -718,11 +761,40 @@ NK.sky = (function () {
   // A world is born as a dotted ring at the bob, wanders out and settles into its slot.
   const FORM = 2.1;
   function birth(p) {
-    p.born = true; p.el.classList.add("born");
+    p.born = true; p.bornAt = t; p.el.classList.add("born");
     p.fly = { x0: pend.x, y0: pend.y, t0: t, dur: FORM };
     p.trail = [];
     p.x = pend.x; p.y = pend.y; p.scale = 1; p.form = 0;
     spark(pend.x, pend.y, 18, 140, RGB.ember);
+  }
+  function planClassic() {
+    const durs = planets.map((p, i) => Math.max(320, 600 - 70 * i));
+    const tick = (e) => {
+      let li = 0, u = e;
+      while (li < durs.length && u >= durs[li]) u -= durs[li++];
+      for (let j = 0; j < li; j++) if (!planets[j].born) birth(planets[j]);
+      if (li >= durs.length) { letGo(); return; }
+      const spin = durs[li] - 90, th = u < spin ? TAU * easeIO(u / spin) : 0.1 * Math.exp(-(u - spin) / 200) * Math.sin((u - spin) / 100);
+      pend.th = u < spin ? th : 0; pend.spinning = u < spin;
+      pend.x = pivot.x + Math.sin(th) * pend.L; pend.y = pivot.y + Math.cos(th) * pend.L;
+      if (!planets[li].born && u >= spin) birth(planets[li]);
+    };
+    return { order: planets.map((p, i) => i), tick };
+  }
+  // A look with `rise` (the sky lanterns) has no dot grid to cut: its worlds float up into place one by one.
+  function planRise() {
+    const order = planets.map((p, i) => i);
+    if (!tall()) order.sort((a, b) => RING[b % RING.length][2] - RING[a % RING.length][2]);
+    const tick = (e) => {
+      letGo();
+      order.forEach((i, k) => {
+        const p = planets[i];
+        if (p.born || e < k * NAME_GAP) return;
+        p.born = true; p.bornAt = t; p.el.classList.add("born", "forming");
+        p.fly = { rise: true, t0: t, dur: 1.1 }; p.x = p.sx; p.y = p.sy + (mobile() ? 50 : 130); p.R = p.sR; p.scale = 1; p.form = 0;
+      });
+    };
+    return { order, tick };
   }
 
   function finishIntro(skipped) {
@@ -742,7 +814,7 @@ NK.sky = (function () {
     if (pend.scripted || skipped) { pend.scripted = false; pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * (motion ? 1.2 : 1.6); pend.vy = 0; }
     pend.visible = true; bobEl.classList.add("on");
     intro = null; mode = "idle";
-    document.body.classList.remove("intro", "playing");
+    document.body.classList.remove("intro", "playing", "facts-up", "invite");
     document.body.classList.add("bio-on");
     try { localStorage.setItem("nk.seen", "1"); } catch (_) {}
     emit("ready", skipped);
@@ -1123,9 +1195,12 @@ NK.sky = (function () {
     // idle ambient: 30fps is plenty
     if (!hot && now - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
     if (P.fps && mode !== "game" && !pend.grabbed && now - lastDraw < 1000 / P.fps - 2) { raf = requestAnimationFrame(frame); return; }   // e-paper's calm rate
-    const fdt = Math.min(P.fps ? 0.1 : 0.05, (now - (lastDraw || now)) / 1000); lastDraw = now;
+    const playing = mode === "intro" && intro;
+    const since = (now - (lastDraw || now)) / 1000; lastDraw = now;
+    const real = Math.min(P.fps || playing ? 0.1 : 0.05, since);
+    const fdt = real * (playing ? intro.rate : 1);
     if (motion || hot) t += fdt;
-    if (mode === "intro" && intro) introTick(now);
+    if (playing) introTick(Math.min(0.25, since) * intro.rate * 1000);      // keeps time on a slow device; one beat a frame at most
     update(fdt);
     draw(fdt);
     raf = requestAnimationFrame(frame);
@@ -1166,6 +1241,11 @@ NK.sky = (function () {
       p.thrT = thrT; p.thr = (p.thr || 0) + (thrT - (p.thr || 0)) * Math.min(1, dt * (thrT ? 14 : 2.5));
       if (p.hot) p.hot = Math.max(0, p.hot - dt * 2.4);
       if (flying) flyCarve(p, dt);
+      else if (p.fly && p.fly.rise) {                // a lantern floating up to its place
+        const q = clamp((t - p.fly.t0) / p.fly.dur, 0, 1);
+        p.x = p.sx; p.y = p.sy + (mobile() ? 50 : 130) * (1 - easeOut(q)); p.R = p.sR; p.form = easeOut(q); p.scale = 1;
+        if (q >= 1) { p.fly = null; p.y = p.sy; p.form = 1; }
+      }
       else if (p.fly) {                              // classic wander
         const el = t - p.fly.t0, q = clamp(el / p.fly.dur, 0, 1), e = easeIO(q), mo = easeIO(Math.min(1, el / 0.7));
         const A = Math.min(230, W * 0.16), ph = p.i * 1.9 + el * 1.15, amp = A * Math.sin(Math.PI * q) * (1 - 0.35 * q);
@@ -1247,6 +1327,14 @@ NK.sky = (function () {
     buildPlanets();
     bindBob();
     layout();
+    // signs that the visitor is ahead of the intro
+    window.addEventListener("pointermove", (e) => {
+      if (mode !== "intro" || e.pointerType !== "mouse" || tall() || !stageC) return;
+      const u = uni.getBoundingClientRect();
+      if (e.clientX - u.left > stageC.x0) hurry();
+    }, { passive: true });
+    window.addEventListener("scroll", () => { if (window.scrollY > 4) hurry(); }, { passive: true });
+    document.addEventListener("focusin", (e) => { if (e.target.matches("a, button")) hurry(); });
     let rt = 0;
     window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
       // the phone keyboard shrinks the window: don't rearrange the worlds under someone who is typing
@@ -1278,7 +1366,7 @@ NK.sky = (function () {
       kick();
     },
     init, layout, kick, on: (e, f) => ((listeners[e] = listeners[e] || []).push(f)),
-    startIntro, skipIntro: () => { if (mode === "intro") finishIntro(true); },
+    startIntro, skipIntro: () => { if (mode === "intro") finishIntro(true); }, readMs,
     get mode() { return mode; },
     set mode(m) {
       mode = m;
@@ -1305,7 +1393,7 @@ NK.sky = (function () {
       kick();
     },
     uni,
-    _dbg: () => ({ orbit: orbit.a, orbitV: orbit.v, setOrbit(a) { orbit.a = a; }, cuts: cuts.length, holes: holes.length, style: introStyle, sparks: sparks.length, heat: heat.reduce((a, b) => a + b, 0), rings: rings.length, mode, t })
+    _dbg: () => ({ orbit: orbit.a, orbitV: orbit.v, setOrbit(a) { orbit.a = a; }, cuts: cuts.length, holes: holes.length, style: introStyle, sparks: sparks.length, heat: heat.reduce((a, b) => a + b, 0), rings: rings.length, mode, t, rate: intro ? intro.rate : 0, ringAt: rings.map((r) => ({ x: r.x, y: r.y, r: (t - r.t0) * r.speed - r.lag, w: r.width, a: r.amp })), sparkAt: sparks.map((s) => [s.x, s.y]) })
   };
   return api;
 })();
