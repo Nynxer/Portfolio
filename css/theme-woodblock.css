@@ -53,7 +53,7 @@
 [data-theme=woodblock]:not(.gaming) .ln.old.peek{opacity:1}
 
 /* sky lanterns: the name is brushed on the lit paper, in ink, day and night */
-[data-theme=woodblock]:not(.gaming) .planet .name{color:#1c1409;text-shadow:none;transition:color .15s;font-size:clamp(11px,calc(var(--d,120px)*.102),15px)}
+[data-theme=woodblock]:not(.gaming) .planet .name{color:#1c1409;text-shadow:none;transition:color .15s;font-size:12px}   /* one size, small enough for the narrowest lantern */
 [data-theme=woodblock]:not(.gaming) .planet.lit .lbl{opacity:1}
 [data-theme=woodblock]:not(.gaming) .planet:focus-visible .ring{box-shadow:0 0 0 2px var(--void),0 0 0 4px var(--cur)}
 @media (min-width:761px) and (min-aspect-ratio:10/11){
@@ -71,7 +71,7 @@
 }
 /* short windows: smaller lanterns, smaller names */
 @media (max-height:500px) and (min-width:761px){
-  [data-theme=woodblock]:not(.gaming) .planet .name{font-size:10.5px}
+  [data-theme=woodblock]:not(.gaming) .planet .name{font-size:12px}
 }
 
 /* ==========================================================================

@@ -23,12 +23,13 @@ NK.sky = (function () {
   // The canvas palette. BASE is the `universe` look; js/theme.js swaps any of it at runtime (see the contract there).
   const BASE = {
     cyan: RGB.cyan.slice(), deep: RGB.deep.slice(), ice: RGB.ice.slice(), orange: RGB.orange.slice(), ember: RGB.ember.slice(),
-    glow: [200, 251, 255], spice: null, void: "#04060A", fill: "#04080C", hot: "#0a0604", sig: "#eafcff",
+    glow: [200, 251, 255], spice: null, void: "#04060A", fill: "#04080C", hot: "#0a0604",
     flint: [[255, 200, 140], [255, 255, 240]], spark: [[255, 150, 90], [255, 230, 90]],
     color: null, dots: null, veil: null, rest: null, grid: 1.15, flat: false, lamp: true, blur: 1, fps: 0, cool: 1, trail: 0, sub: false
   };
   RGB.glow = BASE.glow.slice();
   let P = BASE, R3 = null;                      // R3 = the active theme's draw hooks, if it has any
+  let look = 0;                                 // counts theme changes: cached art of an older look is repainted
   const rgba = (c, a) => (P.color ? P.color(c, a) : `rgba(${c[0]},${c[1]},${c[2]},${a})`);
   const ga = (a) => (P.flat ? (a > 0.06 ? 1 : 0) : a);          // e-paper has no half-tones
   // one batch of same-looking dots, xy = [x, y, x, y, …]
@@ -175,18 +176,10 @@ NK.sky = (function () {
     return { x: s.hx + (k - (cnt - 1) / 2) * (2 * R + gap), y: s.hy + pend.L + 30 + R + row * (2 * R + CAP + 6), R };
   }
 
-  // Precompute dot positions of a planet disc (relative, unit radius) + glyph cut-out mask.
+  // ---------- what a world is made of ----------
+  // Loose rim dots, for when it bursts.
   function planetDots(p) {
-    const R = p.R, st = R > 70 ? 7 : 6, out = [], sig = [];
-    const m = document.createElement("canvas"), n = Math.ceil(R * 2);
-    m.width = m.height = n;
-    const mc = m.getContext("2d");
-    mc.fillStyle = "#fff"; mc.textAlign = "center"; mc.textBaseline = "middle";
-    const g = p.w.glyph, fs = R * (g.length > 2 ? 0.62 : g.length > 1 ? 0.8 : 1.05);
-    mc.font = `800 ${fs}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
-    mc.fillText(g, R, R * 1.04);
-    const md = mc.getImageData(0, 0, n, n).data;
-    const inGlyph = (x, y) => { const px = clamp(Math.round(x + R), 0, n - 1), py = clamp(Math.round(y + R), 0, n - 1); return md[(py * n + px) * 4 + 3] > 90; };
+    const R = p.R, st = R > 70 ? 7 : 6, out = [];
     for (let y = -R; y <= R; y += st) for (let x = -R; x <= R; x += st) {
       const d = Math.hypot(x, y) / R; if (d > 1) continue;
       const rim = clamp((d - 0.45) / 0.5, 0, 1);
@@ -194,12 +187,166 @@ NK.sky = (function () {
       const wt = Math.min(1, rim * rim + hl);
       if (wt > 0.05) out.push(x / R, y / R, wt, Math.random() * 6.28);
     }
-    // bat-signal disc: finer grid, glyph cut out dark
-    for (let y = -R * 0.9; y <= R * 0.9; y += 5) for (let x = -R * 0.9; x <= R * 0.9; x += 5) {
-      const d = Math.hypot(x, y) / R; if (d > 0.9) continue;
-      if (!inGlyph(x, y)) sig.push(x / R, y / R, d);
+    p.dots = out;
+  }
+  // Where the light comes from: the flame hanging at rest (the logo's lamp while the pendulum is put away).
+  const flameHome = () => (pend.visible || mode !== "idle" ? { x: pivot.x, y: pivot.y + pend.L } : lamp);
+  // A world's own unit vector towards it. It turns in steps, so a swinging pendulum or a slow orbit never makes it shiver.
+  function lightOn(p) {
+    const f = flameHome(), a = p.fly ? Math.atan2(f.y - p.sy, f.x - p.sx) : Math.atan2(f.y - p.y, f.x - p.x);     // flying in: lit as where it will land
+    if (p.la == null || Math.abs(Math.atan2(Math.sin(a - p.la), Math.cos(a - p.la))) > 0.14) {
+      p.la = a;
+      p.el.style.setProperty("--la", Math.round(a * 180 / Math.PI + 270) % 360 + "deg");     // the name's gradient runs away from it
     }
-    p.dots = out; p.sig = sig; p.dotR = R;
+    return { x: Math.cos(p.la), y: Math.sin(p.la) };
+  }
+  // Half the width and height of whatever sits inside the circle (the name; on tall layouts the symbol): the dots make room.
+  const NONE = { w: 0, h: 0 };
+  function room(p) {
+    const key = [Math.round(p.R / 4), W, document.fonts ? document.fonts.status : ""].join();
+    if (p.room && p.room.key === key) return p.room;
+    const box = p.el.getBoundingClientRect(); if (!box.width) return NONE;
+    const k = (p.R * 2) / box.width, range = document.createRange(), out = { key, w: 0, h: 0 };
+    for (const el of p.el.querySelectorAll(".name, .gl")) {
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) {
+        const x = (r.left + r.width / 2 - box.left) * k - p.R, y = (r.top + r.height / 2 - box.top) * k - p.R;
+        if (Math.abs(y) > p.R * 0.8) continue;                  // hangs under the circle
+        out.w = Math.max(out.w, Math.abs(x) + r.width * k / 2); out.h = Math.max(out.h, Math.abs(y) + r.height * k * 0.36);
+      }
+    }
+    return (p.room = out);
+  }
+  // The world's symbol: real letters with smooth edges, one size rule everywhere.
+  const symSize = (g, R) => R * (g.length > 2 ? 0.7 : g.length > 1 ? 0.86 : 1.1);
+  function symbol(c, p, X, Y, size, colour, weight) {
+    const g = p.w.glyph;
+    c.fillStyle = colour; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    c.font = `800 ${size}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
+    const m = c.measureText(g);
+    const y = Y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    c.fillText(g, X, y);
+    if (weight) { c.strokeStyle = colour; c.lineWidth = weight; c.lineJoin = "round"; c.strokeText(g, X, y); }
+  }
+  function sheet(w, h) {
+    const c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [c, g];
+  }
+  // lists of dots sorted by brightness, so each step is painted in one go
+  const byStep = (n) => Array.from({ length: n }, () => []);
+
+  // ----- a world's art, painted once and kept until its size or its light changes -----
+  // Two layers of resting dots (one of them breathes: the slow shimmer), and the lit disc.
+  function artOf(p) {
+    const L = lightOn(p), b = room(p), a = p.art;
+    if (a && a.look === look && a.la === p.la && a.room === b && Math.abs(p.R - a.R) < 0.4) return a;
+    const R = p.R, size = Math.ceil((R * 2 + 6) * dpr) / dpr, c = size / 2, col = p.w.color === "orange" ? RGB.orange : RGB.cyan;
+    const ring = (g, lit) => {
+      const gr = g.createLinearGradient(c + L.x * R, c + L.y * R, c - L.x * R, c - L.y * R);
+      gr.addColorStop(0, rgba(lit ? RGB.glow : col, 0.95)); gr.addColorStop(0.5, rgba(col, 0.55)); gr.addColorStop(1, rgba(col, 0.2));
+      g.strokeStyle = gr; g.lineWidth = lit ? 1.6 : 1.1; g.beginPath(); g.arc(c, c, R, 0, TAU); g.stroke();
+    };
+    const paint = (g, steps) => steps.forEach((xy, k) => { const v = k / (steps.length - 1); if (xy.length) dots(g, xy, col, v, 1.3 + 1.1 * v); });
+    const layers = [sheet(size, size), sheet(size, size)], rest = [byStep(13), byStep(13)], st = R > 60 ? 6 : 5.4, n = Math.floor(R / st);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+      const x = i * st, y = j * st, d = Math.hypot(x, y) / R; if (d > 0.96) continue;
+      const side = (x * L.x + y * L.y) / R, rim = Math.pow(clamp((d - 0.4) / 0.56, 0, 1), 1.7);
+      const clear = clamp((Math.hypot(Math.max(0, Math.abs(x) - b.w), Math.max(0, Math.abs(y) - b.h)) - 4) / 10, 0, 1);
+      const v = Math.min(1, rim * clear * clamp(0.62 + 0.62 * side, 0.1, 1.2));
+      if (v >= 0.05) rest[Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758) & 1][Math.round(v * 12)].push(c + x, c + y);
+    }
+    paint(layers[0][1], rest[0]); paint(layers[1][1], rest[1]); ring(layers[1][1], false);
+    return (p.art = { look, la: p.la, room: b, R, size, rest: layers[1][0], breath: layers[0][0], lit: null, paintLit() {
+      const [cv2, g] = sheet(size, size), steps = byStep(8), q = 4, m = Math.floor(R / q);
+      for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
+        const x = i * q, y = j * q, d = Math.hypot(x, y) / R; if (d > 0.95) continue;
+        steps[Math.round(clamp(0.72 + 0.34 * (x * L.x + y * L.y) / R - 0.1 * d, 0.22, 1) * 7)].push(c + x, c + y);
+      }
+      // plain squares in every look: the one-hue monitors' extra halo starts at a set brightness and would draw a line across the disc
+      steps.forEach((xy, k) => { const v = k / 7, h = 0.85 + v / 2; g.fillStyle = rgba(col, v); for (let q = 0; q < xy.length; q += 2) g.fillRect(xy[q] - h, xy[q + 1] - h, h * 2, h * 2); });
+      symbol(g, p, c, c, symSize(p.w.glyph, R), P.void);
+      ring(g, true);
+      return cv2;
+    } });
+  }
+
+  // ----- the shadow: the lit world's symbol, thrown on the background behind it -----
+  const SHADE = 1.3;                              // a little bigger than inside the world
+  // Where it lands: straight behind the world seen from the flame, turned aside only as far as needed to stay on
+  // screen and off the header, the text and the other worlds. No room at all: no shadow.
+  function spotPlace(p, was) {
+    const g = p.w.glyph, R = p.R, size = symSize(g, R) * SHADE, hw = size * 0.3 * g.length, hh = size * 0.4;
+    const f = flameHome(), a0 = Math.atan2(p.y - f.y, p.x - f.x), text = textBox(), u = uni.getBoundingClientRect();
+    const col = tall() ? 8 : Math.max(text.r, $("#term-out").childElementCount ? $(".session").getBoundingClientRect().right - u.left : 0) + 16;
+    const top = tall() ? Math.max(70, text.b + 8) : 70, dock = tall() ? $(".term-dock") : null, bot = Math.min(H, dock ? vh - dock.offsetHeight : H) - 8;
+    // tall layouts hang the names under the circles: those are text too
+    const names = tall() ? planets.map((o) => o.el.querySelector(".name").getBoundingClientRect()).map((r) => ({ l: r.left - u.left, r: r.right - u.left, t: r.top - u.top, b: r.bottom - u.top })) : [];
+    const gap = (x, y, X, Y) => Math.hypot(Math.max(0, Math.abs(x - X) - hw), Math.max(0, Math.abs(y - Y) - hh));   // from a point to the symbol's box
+    const at = (turn) => {
+      const c = Math.cos(a0 + turn), q = Math.sin(a0 + turn); let far = R;
+      while (gap(p.x, p.y, p.x + c * far, p.y + q * far) < R + 10) far += 3;
+      const x = p.x + c * far, y = p.y + q * far;
+      if (x - hw < col || x + hw > W - 8 || y - hh < top || y + hh > bot) return null;
+      for (const o of planets) if (o !== p && gap(o.x, o.y, x, y) < o.R + 8) return null;
+      for (const n of names) if (x + hw > n.l - 4 && x - hw < n.r + 4 && y + hh > n.t - 4 && y - hh < n.b + 4) return null;
+      return { x, y, turn };
+    };
+    let s = was != null && (!mobile() || Math.abs(was) < 0.62) ? at(was) : null;
+    for (let k = 0; k <= (mobile() ? 7 : 18) && !s; k++) s = at(k * 0.087) || (k ? at(-k * 0.087) : null);     // on a phone, only nearly straight behind
+    return s && { x: s.x, y: s.y, turn: s.turn, hw, hh, size, col };
+  }
+  // 1 on the symbol, easing to nothing well beyond it: an oval with no corners, no flat middle to read as a disc, no edge
+  const SPREAD = 76;
+  function spotNear(s, x, y) {
+    const dx = (x - s.x) / (s.hw + SPREAD), dy = (y - s.y) / (s.hh + SPREAD), q = Math.max(0, 1 - dx * dx - dy * dy);
+    return q * q;
+  }
+  // The torch light round the symbol, in dots finer than the grid's so the letters keep their shape; painted once.
+  function spotArt(p, s) {
+    const c = P.sub ? cell / 2 : 4, ex = s.hw + SPREAD, ey = s.hh + SPREAD;
+    const x0 = gx0 + Math.floor((s.x - ex - gx0) / c) * c, y0 = gy0 + Math.floor((s.y - ey - gy0) / c) * c;
+    const [art, g] = sheet(ex * 2 + 2 * c, ey * 2 + 2 * c), own = R3 && R3.shadow;
+    s.art = art; s.ox = x0 - c / 2; s.oy = y0 - c / 2;
+    g.translate(-s.ox, -s.oy);
+    if (own) return own(g, p, s.x, s.y, s.size, env());
+    const f = flameHome(), bd = Math.hypot(p.x - f.x, p.y - f.y) || 1, ux = (p.x - f.x) / bd, uy = (p.y - f.y) / bd, steps = byStep(50);
+    for (let y = y0; y <= s.y + ey; y += c) for (let x = x0; x <= s.x + ex; x += c) {
+      const n = spotNear(s, x, y); if (n < 0.02) continue;
+      const ax = x - f.x, ay = y - f.y, al = ax * ux + ay * uy, pp = ax * uy - ay * ux, wd = 24 + p.R * 1.9 * al / bd;
+      const v = n * Math.round(Math.exp(-(pp * pp) / (wd * wd)) * 6) / 6 * (P.sub ? 0.4 : 0.36) * (tall() ? 1 : clamp((x - s.col) / 60, 0, 1));
+      if (v >= 0.01) steps[Math.min(49, Math.round(v * 100))].push(x, y);
+    }
+    steps.forEach((xy, k) => {
+      if (!k || !xy.length) return;
+      const v = k / 100;
+      if (!P.sub) return dots(g, xy, RGB.cyan, v, 2);
+      const sw = c / 3, weight = [0.3, 0.95, 1];
+      for (let ch = 0; ch < 3; ch++) { g.fillStyle = `rgba(${PRIM[ch]},${v * weight[ch]})`; for (let q = 0; q < xy.length; q += 2) g.fillRect(xy[q] + (ch - 1.4) * sw, xy[q + 1] - c * 0.4, sw * 0.8, c * 0.8); }
+    });
+    symbol(g, p, s.x, s.y, s.size, P.void, 1.6);      // a touch heavier than inside: it reads by its dark, not by more light
+  }
+  // A shadow settles when its world is pointed at (the orbit holds still then) and again only if something moved.
+  function spotOf(p) {
+    if (R3 && R3.shadow === false) return null;
+    if (target(p)) {
+      const key = [look, W, H, Math.round(p.x / 6), Math.round(p.y / 6), Math.round(p.R / 3), p.la, pend.visible, document.fonts ? document.fonts.status : ""].join();
+      if (key !== p.spotKey) {
+        const s = spotPlace(p, p.spot ? p.spot.turn : null);
+        p.spotKey = key; p.spot = s; if (s) spotArt(p, s);
+      }
+    }
+    return p.spot;
+  }
+  function drawShadows() {
+    if (mode === "game") return;
+    for (const p of planets) {
+      if (p.lit < 0.02 || p.fly || !p.born) continue;
+      const s = spotOf(p); if (!s) continue;
+      ctx.globalAlpha = p.lit * (p.gone ? p.scale : 1);
+      ctx.drawImage(s.art, Math.round(s.ox * dpr) / dpr, Math.round(s.oy * dpr) / dpr, s.art.width / dpr, s.art.height / dpr);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function buildPlanets() {
@@ -227,6 +374,7 @@ NK.sky = (function () {
   function layout() {
     vh = window.innerHeight;
     let r = uni.getBoundingClientRect();
+    if (!r.width || !r.height) return;              // hidden (printing): keep the last size, a canvas of nothing can't be drawn
     W = Math.round(r.width); H = Math.round(r.height);
     fitUniverse();
     r = uni.getBoundingClientRect(); H = Math.round(r.height);
@@ -243,7 +391,7 @@ NK.sky = (function () {
       const s = slotFor(i);
       p.sx = s.x; p.sy = s.y; p.sR = s.R;
       if (!p.fly) { p.x = s.x; p.y = s.y; }
-      p.R = s.R; planetDots(p);
+      p.R = s.R; planetDots(p); p.art = p.room = p.spot = null; p.spotKey = "";
       p.el.style.width = p.el.style.height = s.R * 2 + "px";
     });
     if (!pend.grabbed && !pend.scripted) { pend.x = pivot.x; pend.y = pivot.y + pend.L; }
@@ -265,7 +413,7 @@ NK.sky = (function () {
   }
 
   // A theme's `rest(x, y, i, j, area)` scales the resting dots (not the flame, ripples or beam): 1 = as in universe.
-  let area = null, restMap = new Float32Array(0);
+  let area = null, restMap = new Float32Array(0), waveX = new Float32Array(0), waveY = new Float32Array(0);
   function mapRest() {
     if (!P.rest) return;
     const u = uni.getBoundingClientRect(), hero = $(".hero").getBoundingClientRect(), col = $(".session").getBoundingClientRect();
@@ -612,7 +760,7 @@ NK.sky = (function () {
     planets.forEach((p) => { p.born = false; p.scale = 0; p.fly = null; p.gone = false; p.thr = 0; p.hot = 0; p.form = 1; p.el.classList.remove("born", "gone", "named"); });
     pend.visible = false; pend.scripted = true; bobEl.classList.remove("on");
     caret.classList.add("on"); caret.classList.remove("idle");
-    heat.fill(0); rings.length = 0; sparks.length = 0;
+    heat.fill(0); douse(); rings.length = 0; sparks.length = 0;
     placeCaret(typedEls().find((e) => e.offsetParent) || typedEls()[0]);
     kick();
   }
@@ -865,19 +1013,31 @@ NK.sky = (function () {
     let ux = 0, uy = 0, bd = 0, bR = 0;
     const src = pend.visible ? pend : lamp;        // the beam comes from the pendulum's flame (the logo's lamp only glows along)
     if (bp) { ux = bp.x - src.x; uy = bp.y + (bp.dy || 0) - src.y; bd = Math.hypot(ux, uy) || 1; ux /= bd; uy /= bd; bR = bp.R * bp.scale; }
+    // the torch goes on past the world and fades out softly; it never reaches the column of text
+    const shade = bp && beam.v > 0.05 ? spotOf(bp) : null, flat = P.flat;
+    const edge = stageC ? (tall() ? stageC.y0 - 12 : stageC.x0 - 40) : 0, across = !tall();
+    const reach = flat ? 0.26 : P.sub ? 0.34 : 0.5;
     const tt = motion ? t : 0;
     const liveRings = rings.filter((r) => t - r.t0 < r.life);
+    // the resting grid's slow breathing is one wave across times one wave down: work each out once per column and row
+    if (waveX.length !== cols || waveY.length !== rows) { waveX = new Float32Array(cols); waveY = new Float32Array(rows); }
+    for (let i = 0; i < cols; i++) waveX[i] = motion ? 0.035 * Math.sin(i * 0.21 + tt * 1.1) : 0;
+    for (let j = 0; j < rows; j++) waveY[j] = Math.sin(j * 0.17 - tt * 0.7);
     // how bright the screen is at (x, y): flame + beam + ambient + ripples + pointer + cuts
     const at = (x, y, i, j, k, hv, ign) => {
         let v = hv;
         if (bp) {
           const ax = x - src.x, ay = y - src.y, al = ax * ux + ay * uy;
-          if (al > 0 && al < bd + bR) {
-            const pp = ax * uy - ay * ux, wd = 16 + bR * 2.2 * al / bd;       // wide + soft = diffused
-            v += beam.v * 0.26 * Math.exp(-(pp * pp) / (wd * wd)) * (0.35 + 0.65 * al / bd);
+          if (al > 0 && (!flat || al < bd + bR)) {
+            const pp = ax * uy - ay * ux, wd = 12 + bR * 1.75 * al / bd;       // wide + soft = diffused
+            let w = pp * pp > 7 * wd * wd ? 0 : reach * Math.exp(-(pp * pp) / (wd * wd)) * (0.55 + 0.45 * Math.min(1, al / bd)) * clamp(al / 40, 0, 1);
+            if (al > bd) w *= Math.exp(-(al - bd) * (al - bd) / (8 * bR * bR));
+            w *= clamp(((across ? x : y) - edge) / (across ? 140 : 60), 0, 1);
+            if (shade && w > 0.01) w *= 1 - spotNear(shade, x, y);           // the finer dots take over round the shadow
+            v += beam.v * w;
           }
         }
-        const amb = (0.07 + (motion ? 0.035 * Math.sin(i * 0.21 + tt * 1.1) * Math.sin(j * 0.17 - tt * 0.7) : 0)) * light[k];
+        const amb = (0.07 + waveX[i] * waveY[j]) * light[k];
         v += amb;
         for (const r of liveRings) {
           const age = t - r.t0, rr = age * r.speed - r.lag, d = Math.hypot(x - r.x, y - r.y), z = (d - rr) / r.width;
@@ -935,24 +1095,74 @@ NK.sky = (function () {
     }
   }
 
-  // Flame rule (from mockup 2a): each cell takes the heat of the cell below,
-  // nudged −1/0/+1 columns and cooled by a random amount → flickering pixel fire.
+  // ---------- the flame ----------
+  // The rule from mockup 2a (each cell takes the heat of the cell below, nudged -1/0/+1 columns and cooled by a random
+  // amount), on a grid twice as fine as the background's, in a small window that travels with the bob.
+  const FW = 26, FH = 34, FB = FH - 4;          // the bob sits in column FW/2 of row FB
+  let fine = new Float32Array(FW * FH), spare = new Float32Array(FW * FH), fineAt = null, still = false;
+  const flameOn = () => pend.visible && !pend.leaping && mode !== "game" && fire > 0 && !(R3 && R3.flame === false);
+  const douse = () => { fine.fill(0); still = false; };
+  const bobCell = () => [Math.round((pend.x - gx0) / (cell / 2)), Math.round((pend.y - gy0) / (cell / 2))];
+  function fineStep(rnd) {
+    const now = bobCell();
+    if (fineAt && (now[0] !== fineAt[0] || now[1] !== fineAt[1])) {        // what has already risen stays where it is
+      const mx = now[0] - fineAt[0], my = now[1] - fineAt[1];
+      spare.fill(0);
+      for (let j = Math.max(0, -my); j < Math.min(FH, FH - my); j++) for (let i = Math.max(0, -mx); i < Math.min(FW, FW - mx); i++) spare[j * FW + i] = fine[(j + my) * FW + i + mx];
+      [fine, spare] = [spare, fine];
+    }
+    fineAt = now;
+    for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy <= 1; dy++) { const k = (FB + dy) * FW + FW / 2 + dx; fine[k] = Math.max(fine[k], 1 - Math.abs(dx) * 0.12); }
+    // shorter on phones (it stays below the text) and lower while the intro has words to read
+    const cool = P.cool * (mobile() ? 1.8 : 1) * (mode === "intro" && !pend.scripted ? 1.7 : 1);
+    for (let j = 0; j < FH - 1; j++) for (let i = 0; i < FW; i++) {
+      const q = rnd(), h = fine[(j + 1) * FW + i], x = clamp(i - ((q * 3) | 0) + 1, 0, FW - 1);
+      fine[j * FW + x] = Math.max(0, h - (q * 0.1 + (rnd() < 0.028 ? 0.3 : 0)) * cool);
+    }
+    for (let i = 0; i < FW; i++) fine[(FH - 1) * FW + i] *= 0.4;
+  }
+  // warm at the bottom, cooling to cyan sparks; [from this heat, colour, strength, dot size, stripe weights on a subpixel screen]
+  const FLAME = [
+    [0.9, RGB.ember, 1, 2.7, [1, 0.72, 0.04]], [0.62, RGB.orange, 1, 2.6, [1, 0.62, 0]], [0.5, RGB.ember, 0.9, 2.3, [1, 0.74, 0.1]],
+    [0.4, RGB.glow, 0.85, 2.1, [0.8, 0.66, 0.4]], [0.25, RGB.cyan, 0.7, 1.9, [0.05, 0.5, 0.6]], [0.16, RGB.cyan, 0.35, 1.6, [0, 0.25, 0.32]]
+  ];
+  const flames = FLAME.map(() => []);
+  function drawFlame() {
+    if (!flameOn()) return;
+    if (!motion) {                              // paused: one still flame, the same every time
+      if (!still) { let n = 7; fine.fill(0); fineAt = null; for (let k = 0; k < 40; k++) fineStep(() => (n = (n * 16807) % 2147483647) / 2147483647); still = true; }
+      fineAt = bobCell();
+    } else still = false;
+    if (!fineAt) return;
+    const c = cell / 2;
+    for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+      const v = fine[j * FW + i]; if (v < 0.16) continue;
+      const x = gx0 + (fineAt[0] + i - FW / 2) * c, y = gy0 + (fineAt[1] + j - FB) * c, dy = y - pend.y;
+      if (dy > 7 || Math.hypot(x - pend.x, dy * (dy < 0 ? 0.55 : 1)) < 9.5) continue;       // the bob itself stays clear
+      let k = 0; while (v < FLAME[k][0]) k++;
+      flames[k].push(x, y);
+    }
+    flames.forEach((xy, k) => {
+      if (!xy.length) return;
+      const [, col, a, s, w] = FLAME[k];
+      if (P.sub) {
+        const sw = c / 3;
+        if (k < 3) {                              // red and green stripes alone read red: an orange bed under them
+          ctx.fillStyle = rgba(RGB.orange, 0.5);
+          for (let q = 0; q < xy.length; q += 2) ctx.fillRect(xy[q] - c * 0.42, xy[q + 1] - c * 0.41, c * 0.86, c * 0.82);
+        }
+        for (let ch = 0; ch < 3; ch++) if (w[ch] > 0.03) { ctx.fillStyle = `rgba(${PRIM[ch]},${w[ch]})`; for (let q = 0; q < xy.length; q += 2) ctx.fillRect(xy[q] + (ch - 1.42) * sw, xy[q + 1] - c * 0.41, sw * 0.86, c * 0.82); }
+      } else dots(ctx, xy, col, P.flat ? (k < 2 ? 1 : k < 4 ? 0.5 : 0.2) : a, s);      // paper: ink, then two greys
+      xy.length = 0;
+    });
+  }
+
+  // Sparks of heat left on the background grid (bursts, ripples, a yanked bob) rise by the same rule.
   function stepHeat(dt) {
     fireAcc += dt;
     if (fireAcc < 1 / 30) return;
     fireAcc = 0;
-    const burning = pend.visible && mode !== "game" && motion && fire > 0;
-    if (burning) {
-      const ci = Math.round((pend.x - gx0) / cell), cj = Math.round((pend.y - gy0) / cell);
-      // on a subpixel screen the source sits between two columns, in thirds, so the flame glides
-      const fx = (pend.x - gx0) / cell, c0 = P.sub ? Math.floor(fx) : ci, f = P.sub ? Math.round((fx - c0) * 3) / 3 : 0;
-      for (let dx = -1; dx <= (f ? 2 : 1); dx++) for (let dy = 0; dy <= 1; dy++) {
-        const i = c0 + dx, j = cj + dy;
-        const amt = !f ? (dx === 0 ? 1 : 0.8) : dx === 0 ? 1 - 0.2 * f : dx === 1 ? 0.8 + 0.2 * f : 0.8 * (dx < 0 ? 1 - f : f);
-        if (i >= 0 && j >= 0 && i < cols && j < rows) heat[j * cols + i] = Math.max(heat[j * cols + i], amt);
-      }
-      heatAny = true;
-    }
+    if (motion && flameOn()) fineStep(Math.random);
     for (const p of planets) if (p.burst) {
       const u = (t - p.burst.t0) / 0.9; if (u >= 1) continue;
       for (let q = 0; q < p.dots.length; q += 28) { const [x, y] = burstPt(p, q, u); addHeat(x, y, 0.6 * Math.max(fire, 0.6) * (1 - u), 0); }
@@ -1003,44 +1213,29 @@ NK.sky = (function () {
     if (R3 && R3.planet) { R3.planet(ctx, p, t, env()); ctx.globalAlpha = 1; return; }
     ctx.fillStyle = p.w.color === "orange" ? P.hot : P.fill;
     ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill();
-    // rim-weighted dots, very slow shimmer
-    const d = p.dots, z = 1.9 * sc * (p.R / p.dotR), fade = (1 - lit) * (carve ? form : 1) * (orbiting() && p.z != null ? 0.86 + 0.14 * p.z : 1);
-    for (const a of planetPaths) a.length = 0;
-    if (fade > 0.02) for (let q = 0; q < d.length; q += 4) {
-      const a = d[q + 2] * (0.75 + (motion && mode !== "game" ? 0.25 * Math.sin(t * 1.4 + d[q + 3]) : 0.25)) * fade;
-      if (a < 0.06) continue;
-      planetPaths[Math.min(PB - 1, (a * PB) | 0)].push(X + d[q] * R, Y + d[q + 1] * R);
+    // at rest: dots that make room for the name, brighter on the flame's side; pointed at: the lit disc fades in over them
+    const a = artOf(p), s = a.size * R / a.R;
+    const x = Math.round((X - s / 2) * dpr) / dpr, y = Math.round((Y - s / 2) * dpr) / dpr;      // on whole pixels, or the dots go soft
+    const whole = ctx.globalAlpha, grown = carve ? form : 1, front = orbiting() && p.z != null ? 0.93 + 0.07 * p.z : 1;
+    if (lit < 0.99 && grown > 0.02) {
+      ctx.globalAlpha = whole * grown * (1 - lit) * front;
+      ctx.drawImage(a.rest, x, y, s, s);
+      ctx.globalAlpha *= motion && mode !== "game" ? 0.86 + 0.14 * Math.sin(t * 1.4 + p.phase * 2) : 1;
+      ctx.drawImage(a.breath, x, y, s, s);
     }
-    for (let b = 0; b < PB; b++) {
-      const arr = planetPaths[b]; if (arr.length) dots(ctx, arr, col, 0.1 + ((b + 0.5) / PB) * 0.86, z);
-    }
+    if (lit > 0.01) { ctx.globalAlpha = whole * lit; ctx.drawImage(a.lit || (a.lit = a.paintLit()), x, y, s, s); }
+    ctx.globalAlpha = whole;
     if (carve && form < 1) {                     // the grid dots it was cut from, fading as the planet's own dots take over
       const sl = p.fly.slab, k = 1 - form;
       for (let q = 0; q < sl.length; q += 3) {
-        const [c, al, s] = BUCKETS[Math.min(9, (sl[q + 2] * 10) | 0)];
-        ctx.fillStyle = rgba(c, al * k); ctx.fillRect(X + sl[q] * R - s / 2, Y + sl[q + 1] * R - s / 2, s, s);
+        const [c, al, sz] = BUCKETS[Math.min(9, (sl[q + 2] * 10) | 0)];
+        ctx.fillStyle = rgba(c, al * k); ctx.fillRect(X + sl[q] * R - sz / 2, Y + sl[q + 1] * R - sz / 2, sz, sz);
       }
     }
-    ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.stroke();
     ctx.globalAlpha = 1;
     if (form < 1 && !carve) {                     // classic: the ring it was born as, fading out
       const n = Math.floor(TAU * R / 9); ctx.fillStyle = rgba(col, 1 - form);
       for (let j = 0; j < n; j++) { const a = j / n * TAU; ctx.fillRect(X + R * Math.sin(a) - 1.5, Y + R * Math.cos(a) - 1.5, 3, 3); }
-    }
-    // bat signal: soft lit disc, glyph cut out, dashed halo
-    if (lit > 0.01) {
-      ctx.fillStyle = rgba(RGB.cyan, 0.12 * lit);
-      ctx.beginPath(); ctx.arc(X, Y, R * 0.92, 0, TAU); ctx.fill();
-      const sg = p.sig, zz = 3 * sc * (p.R / p.dotR);
-      ctx.fillStyle = P.sig;
-      for (let q = 0; q < sg.length; q += 3) {
-        ctx.globalAlpha = lit * (1 - 0.6 * sg[q + 2] * sg[q + 2]) * 0.7;
-        ctx.fillRect(X + sg[q] * R - zz / 2, Y + sg[q + 1] * R - zz / 2, zz, zz);
-      }
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = rgba(RGB.glow, 0.45 * lit); ctx.setLineDash([2, 5]);
-      ctx.beginPath(); ctx.arc(X, Y, R + 8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
   }
 
@@ -1113,6 +1308,7 @@ NK.sky = (function () {
     }
     const ch = pend.charge, r = 4.2 + ch * 3;
     if (P.trail) drawAfterglow(r);
+    drawFlame();
     if (R3 && R3.bob) return R3.bob(ctx, pend.x, pend.y, t, env());
     // bob: a small dot cluster + faint halo
     ctx.fillStyle = rgba(RGB.orange, 0.14 + ch * 0.2);
@@ -1152,7 +1348,7 @@ NK.sky = (function () {
 
   // ---------- main loop ----------
   function busy() {
-    return mode === "intro" || mode === "game" || aimAt >= 0 || planets.some((p) => Math.abs((p.dim || 0) - dimWant(p)) > 0.01 || Math.abs((p.mk || 0) - markWant(p)) > 0.01) || Math.abs(beam.v - (hover >= 0 || pinned >= 0 ? 1 : 0)) > 0.01 || pend.grabbed || sparks.length || heatAny || rings.some((r) => t - r.t0 < r.life) ||
+    return mode === "intro" || mode === "game" || aimAt >= 0 || (motion && flameOn()) || planets.some((p) => Math.abs((p.dim || 0) - dimWant(p)) > 0.01 || Math.abs((p.mk || 0) - markWant(p)) > 0.01) || Math.abs(beam.v - (hover >= 0 || pinned >= 0 ? 1 : 0)) > 0.01 || pend.grabbed || sparks.length || heatAny || rings.some((r) => t - r.t0 < r.life) ||
       planets.some((p) => p.fly || p.burst || Math.abs(p.lit - target(p)) > 0.01 || (p.born && !p.gone && p.scale < 0.999) || (p.gone && p.scale > 0.01) || p.tx != null) ||
       (!pend.scripted && Math.hypot(pend.vx, pend.vy) > 3) ||
       cuts.length > 0 || holes.length > 0 || darts.length > 0 || Math.abs(orbit.v - (orbiting() && motion && mode === "idle" && hover < 0 && pinned < 0 && !marks && t >= orbit.hold && !planets.some((p) => p.gone) ? 1 : 0)) > 0.02 || Math.abs(fuse.a - (fuse.t || 0)) > 0.01 || t - web.pulse < 0.7 || planets.some((p) => p.hot > 0.01 || Math.abs((p.thr || 0) - (p.thrT || 0)) > 0.01) ||
@@ -1274,6 +1470,7 @@ NK.sky = (function () {
   function draw(dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawGrid();
+    drawShadows();
     if (mode !== "game") { drawFuse(); if (introStyle === "classic") { if (!tall()) drawConstellation(); } else { drawCuts(); drawWeb(); } }
     planets.forEach(drawPlanet);
     if (mode !== "game") planets.forEach(drawMarks);
@@ -1296,7 +1493,7 @@ NK.sky = (function () {
   }
 
   // ---------- theme ----------
-  const env = () => ({ cell, gx0, gy0, dpr, P: Object.assign({}, P, { cyan: RGB.cyan, orange: RGB.orange }) });
+  const env = () => ({ cell, gx0, gy0, dpr, P: Object.assign({}, P, { cyan: RGB.cyan, orange: RGB.orange }), light: lightOn, room, symbol, symSize });
   // js/game.js paints with fixed colours; under another theme they are translated on the way to the canvas.
   let proxy = null;
   const GAME = { "255,138,61": "orange", "255,178,122": "ember", "95,243,255": "cyan", "233,251,255": "ice" };
@@ -1317,7 +1514,7 @@ NK.sky = (function () {
     R3 = (own && th.renderer) || null;
     ["cyan", "deep", "ice", "orange", "ember", "glow"].forEach((n) => RGB[n].splice(0, 3, ...P[n]));
     RGB.spice.splice(0, 3, ...(P.spice || accentRGB));
-    glowTrail.length = 0;
+    glowTrail.length = 0; look++; douse();
     if (cols) { buildBase(); kick(); }
   }
   if (NK.theme) { applyTheme(NK.theme.def()); NK.theme.on(applyTheme); }
@@ -1360,7 +1557,7 @@ NK.sky = (function () {
     // everything already in its place: nothing burst, nothing mid-flight, the pendulum gently swinging
     settle() {
       planets.forEach((p) => { p.gone = false; p.burst = null; p.fly = null; p.scale = 1; p.form = 1; p.el.classList.remove("gone", "forming"); });
-      rings.length = 0; sparks.length = 0; darts.length = 0; cuts.length = 0; holes.length = 0; heat.fill(0);
+      rings.length = 0; sparks.length = 0; darts.length = 0; cuts.length = 0; holes.length = 0; heat.fill(0); douse();
       pend.visible = true; pend.scripted = false; pend.grabbed = false; pend.snapped = false;
       pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * (motion ? 1.2 : 0); pend.vy = 0; bobEl.classList.add("on");
       kick();
@@ -1388,7 +1585,7 @@ NK.sky = (function () {
     // stow: while the terminal log is on screen the pendulum is put away (no bob, no flame); unstow re-hangs it at rest
     stow(on) {
       if (mode === "intro" || mode === "game") return;
-      if (on) { pend.visible = false; pend.grabbed = false; bobEl.classList.remove("on"); heat.fill(0); sparks.length = 0; }
+      if (on) { pend.visible = false; pend.grabbed = false; bobEl.classList.remove("on"); heat.fill(0); douse(); sparks.length = 0; }
       else if (!pend.visible) { measure(); pend.visible = true; pend.snapped = false; pend.x = pivot.x; pend.y = pivot.y + pend.L; pend.vx = pend.L * 0.5; pend.vy = 0; bobEl.classList.add("on"); }
       kick();
     },

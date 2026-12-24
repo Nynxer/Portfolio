@@ -18,7 +18,7 @@ NK.term = (function () {
   // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
   const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
   const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
-  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.2"
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.3"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;
@@ -336,7 +336,7 @@ NK.term = (function () {
     const want = a[0] === "on" ? true : a[0] === "off" ? false : !NK.sky.motion;
     hooks.motion && hooks.motion(want); text(`motion ${want ? "on" : "off"}`, "dim");
   }, { usage: "motion [on|off]" });
-  def("replay", "replay the intro (replay classic for the earlier one)", (a) => { close(); hooks.replay && hooks.replay(a[0]); });
+  def("replay", "replay the intro (replay classic for the earlier one)", (a) => { hooks.replay && hooks.replay(a[0]); });
   def("exit close quit q", "close the terminal", () => { close(); });
 
   // ---------- grep: find a word across projects, experience, skills, highlights and education ----------
@@ -752,20 +752,25 @@ NK.term = (function () {
   setStatus("");
   status.addEventListener("click", (e) => { const b = e.target.closest("[data-run]"); if (b) { type(b.dataset.run); focusSoft(); } });
 
-  // A clean home, for someone coming back after a while: no output, ~, top of the page.
-  function reset() {
+  // A clean log (the replay): no output, ~, top of the page at once. What you've typed, now or before, stays.
+  function wipe() {
     stopTour(); clearMarks();
-    if (typing) { clearTimeout(typing); typing = null; }
+    if (typing) { clearTimeout(typing); typing = null; input.value = ""; updateGhost(); }   // a command typing itself goes too
     cancelAnimationFrame(followRaf); lastCmd = null;
-    out.innerHTML = ""; input.value = ""; updateGhost(); ask(false); input.blur();
+    out.innerHTML = "";
     if (cwd.length) setCwd([]);
     term.classList.remove("open"); setStatus("");
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  // A clean home, for someone coming back after a while: the prompt is empty too.
+  function reset() {
+    wipe();
+    input.value = ""; updateGhost(); ask(false); input.blur();
   }
 
   renderChips();
   return {
-    reset,
+    reset, wipe,
     run, type, open, close, isOpen, drawFigs, focus: focusInput, focusSoft, input, setStatus, setRest,
     get cwd() { return cwd.slice(); }, on: (k, f) => (hooks[k] = f), resolveLoose
   };

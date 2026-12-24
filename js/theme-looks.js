@@ -23,12 +23,12 @@
     return { ramp: ramp.map(hex) };
   }
   const AMBER = {
-    void: "#0B0702", fill: "#100A03", hot: "#171005", sig: "#FFE3A6",
+    void: "#0B0702", fill: "#100A03", hot: "#171005",
     cyan: [214, 146, 42], deep: [154, 106, 30], ice: [255, 216, 138], orange: [255, 204, 100], ember: [255, 224, 154], glow: [255, 214, 130], spice: [255, 227, 166],
     flint: [[255, 204, 100], [255, 236, 190]], spark: [[214, 146, 42], [255, 214, 130]], dots: glowDots
   };
   const PHOSPHOR = {
-    void: "#030A05", fill: "#05100A", hot: "#08170D", sig: "#D2FFDC",
+    void: "#030A05", fill: "#05100A", hot: "#08170D",
     cyan: [106, 192, 126], deep: [78, 154, 98], ice: [190, 255, 205], orange: [166, 255, 184], ember: [200, 255, 212], glow: [166, 255, 184], spice: [210, 255, 220],
     flint: [[166, 255, 184], [225, 255, 232]], spark: [[106, 192, 126], [178, 255, 196]], dots: glowDots,
     cool: 0.7, trail: 1.4                      // slow phosphor: taller flame, and the bob leaves an afterglow (seconds)
@@ -39,13 +39,6 @@
   const grey = (c, a) => (a < 0.04 ? "rgba(0,0,0,0)" : a < 0.3 ? G1 : a < 0.62 ? G2 : INK);
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const sprites = new Map();
-  const FONT = '"JetBrains Mono", ui-monospace, Menlo, monospace';
-  function glyphPath(g, p, R, colour) {
-    const t = p.w.glyph;
-    g.fillStyle = colour; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = `800 ${R * (t.length > 2 ? 0.62 : t.length > 1 ? 0.8 : 1.05)}px ${FONT}`;
-    g.fillText(t, R, R * 1.04);
-  }
   // Where the name's lines fall inside its disc (the DOM label sits on top), so the dither keeps 6px away from them.
   function nameLines(p, R) {
     const name = p.el.querySelector(".name"), box = p.el.getBoundingClientRect();
@@ -56,7 +49,7 @@
       .filter((r) => r[1] < R * 2);            // on phones the name hangs under the circle: nothing to clear
   }
   // An ordered-dither ink disc with a cleared centre for the name. Warm worlds get a second ring; lit ones turn solid.
-  function disc(p, R, lit) {
+  function disc(p, R, lit, env) {
     const hot = p.w.color === "orange", key = [p.w.id, R, lit, document.fonts ? document.fonts.status : ""].join("|");
     let s = sprites.get(key);
     if (s) return s;
@@ -66,7 +59,7 @@
     const g = s.getContext("2d");
     g.scale(k, k); g.translate(1, 1);
     g.fillStyle = PAPER; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill();
-    if (lit) { g.fillStyle = INK; g.beginPath(); g.arc(R, R, R - 3, 0, 7); g.fill(); glyphPath(g, p, R, PAPER); }
+    if (lit) { g.fillStyle = INK; g.beginPath(); g.arc(R, R, R - 3, 0, 7); g.fill(); env.symbol(g, p, R, R, env.symSize(p.w.glyph, R), PAPER); }
     else {
       const d = 2;
       g.fillStyle = INK;
@@ -92,10 +85,12 @@
     planet(ctx, p, t, env) {
       const R = Math.round(p.R * p.scale);
       if (R < 4) return;
-      const s = disc(p, R, p.lit > 0.5), w = s.width / 2, snap = (v) => Math.round(v * env.dpr) / env.dpr;
+      const s = disc(p, R, p.lit > 0.5, env), w = s.width / 2, snap = (v) => Math.round(v * env.dpr) / env.dpr;
       ctx.drawImage(s, snap(p.x - R - 1), snap(p.y + p.dy - R - 1), w, w);
       if (p.lit > 0.5) { ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.setLineDash([2, 5]); ctx.beginPath(); ctx.arc(p.x, p.y + p.dy, R + 8, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     },
+    // the shadow is the symbol alone, in grey ink on the paper
+    shadow(g, p, x, y, size, env) { env.symbol(g, p, x, y, size, G1); },
     bob(ctx, x, y) {
       ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
@@ -121,7 +116,7 @@
   }
   const EPAPER = {
     rest: paperRest, veil: paperVeil, grid: 0.9,                  // smaller dots read about 40% lighter and stay one of the four greys
-    void: PAPER, fill: PAPER, hot: PAPER, sig: INK,
+    void: PAPER, fill: PAPER, hot: PAPER,
     cyan: E(INK), deep: E(G1), ice: E(INK), orange: E(INK), ember: E(INK), glow: E(INK), spice: E(INK),
     flint: [E(INK), E(INK)], spark: [E(INK), E(INK)], color: grey, flat: true, lamp: false, blur: 0, fps: 12
   };
@@ -156,40 +151,38 @@
       });
     }
   }
-  const masks = new Map();
-  function glyphMask(p, R) {
-    const key = p.w.id + R;
-    let m = masks.get(key);
-    if (m) return m;
-    const c = document.createElement("canvas"), n = Math.ceil(R * 2);
-    c.width = c.height = n;
-    const g = c.getContext("2d");
-    glyphPath(g, p, R, "#fff");
-    const d = g.getImageData(0, 0, n, n).data;
-    m = (x, y) => { const px = Math.round(x + R), py = Math.round(y + R); return px >= 0 && py >= 0 && px < n && py < n && d[(py * n + px) * 4 + 3] > 90; };
-    if (masks.size > 40) masks.clear();
-    masks.set(key, m);
-    return m;
-  }
   const SUB_R = {
     planet(ctx, p, t, env) {
       const R = p.R * p.scale, X = p.x, Y = p.y + p.dy, hot = p.w.color === "orange", lit = p.lit;
       if (R < 4) return;
       ctx.fillStyle = hot ? env.P.hot : env.P.fill; ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.fill();
-      const mask = lit > 0.01 ? glyphMask(p, Math.round(R)) : null;
-      sample(ctx, env, X, Y, R, env.cell * 0.7, (dx, dy) => {
-        const d = Math.hypot(dx, dy) / R;
-        if (d > 1) return 0;
-        const rim = Math.max(0, Math.min(1, (d - 0.42) / 0.55));
-        const hl = Math.max(0, 1 - Math.hypot(dx + 0.35 * R, dy + 0.4 * R) / (0.36 * R)) * 0.7;
-        const v = Math.min(1, 0.07 + rim * rim * 0.95 + hl);
-        return lit > 0.01 ? v * (1 - lit) + (mask(dx, dy) ? 0.04 : 0.95 - 0.35 * d * d) * lit : v;
-      }, hot ? env.P.orange : env.P.cyan);
+      const L = env.light(p), b = env.room(p), col = hot ? env.P.orange : env.P.cyan, whole = ctx.globalAlpha;
+      // the coarse resting pixels cross over to the fine lit ones, so nothing jumps
+      if (lit < 0.99) {
+        ctx.globalAlpha = whole * (1 - lit);
+        sample(ctx, env, X, Y, R, env.cell * 0.7, (dx, dy) => {
+          const d = Math.hypot(dx, dy) / R;
+          if (d > 1) return 0;
+          const side = (dx * L.x + dy * L.y) / R, rim = Math.max(0, Math.min(1, (d - 0.42) / 0.55));
+          const clear = Math.max(0, Math.min(1, (Math.hypot(Math.max(0, Math.abs(dx) - b.w), Math.max(0, Math.abs(dy) - b.h)) - 3) / 10));
+          return (0.05 + rim * rim * 0.95 * Math.max(0.12, Math.min(1.2, 0.66 + 0.6 * side))) * clear;
+        }, col);
+      }
+      if (lit > 0.01) {
+        ctx.globalAlpha = whole * lit;
+        sample(ctx, env, X, Y, R, env.cell * 0.5, (dx, dy) => {
+          const d = Math.hypot(dx, dy) / R;
+          return d > 1 ? 0 : Math.round(Math.max(0.2, Math.min(1, 0.74 + 0.34 * (dx * L.x + dy * L.y) / R - 0.1 * d)) * 7) / 7;
+        }, col);
+        env.symbol(ctx, p, X, Y, env.symSize(p.w.glyph, R), env.P.void);
+      }
+      ctx.globalAlpha = whole;
     },
     bob(ctx, x, y, t, env) {
       const R = 8.5, step = 4.5;
       ctx.fillStyle = env.P.void; ctx.beginPath(); ctx.arc(x, y, R + 2, 0, 7); ctx.fill();
-      sample(ctx, { gx0: env.gx0, gy0: y }, x, y, R, step, (dx, dy) => Math.max(0, Math.min(1, (R + 1 - Math.hypot(dx, dy)) / 3)), [255, 190, 130]);
+      ctx.fillStyle = rgb(env.P.orange, 0.6); ctx.beginPath(); ctx.arc(x, y, R - 1.5, 0, 7); ctx.fill();
+      sample(ctx, { gx0: env.gx0, gy0: y }, x, y, R, step, (dx, dy) => Math.max(0, Math.min(1, (R + 1 - Math.hypot(dx, dy)) / 3)), [255, 160, 40]);
     }
   };
   // At rest the panel is barely there: 40% on the worlds' side, almost nothing behind the text, the lamp's corner kept.

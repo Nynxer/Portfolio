@@ -143,14 +143,15 @@
   // ---------- nav + planets route through the terminal ----------
   if (NK.blogOn) document.querySelectorAll('[data-cmd="blog"]').forEach((b) => (b.hidden = false));
   document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => { term.type(b.dataset.cmd); term.focusSoft(); }));
-  let planetOpener = null;
+  let planetOpener = null, openT = 0;
   // Click a world: it bursts into embers first, then the terminal opens on a clean screen.
   sky.on("open", (w) => {
     planetOpener = document.activeElement;
     sky.ignite(D.worlds.indexOf(w));
     // desktop: the panel opens beside the worlds, so the burst stays in view; phones: let it play first
+    clearTimeout(openT);
     const wait = matchMedia("(max-width:760px)").matches ? 700 : 260;
-    setTimeout(() => { term.type(`cd ~/universe/${w.id} && ls`); term.focusSoft(); }, wait);
+    openT = setTimeout(() => { term.type(`cd ~/universe/${w.id} && ls`); term.focusSoft(); }, wait);
   });
   sky.on("hover", (w) => {
     const n = w ? w.projects.length : 0;   // the project count lives here now, not inside the world at rest
@@ -193,7 +194,7 @@
   const storedMotion = () => (store.get("nk.motion") ? store.get("nk.motion") === "1" : !reduced);
   term.on("zen", (on) => sky.setMotion(on ? false : storedMotion()));
   term.on("motion", setMotion);
-  term.on("replay", (style) => { setHash(""); note.classList.remove("on"); sky.startIntro(style); });
+  term.on("replay", replay);
   // blog (Obsidian-style vault)
   const blog = NK.blog;
   const openBlog = (target) => { blog.open(target); setBehind(true); sky.setMotion(false); };
@@ -208,7 +209,23 @@
   term.on("game", startGame);
   term.on("cwd", (cwd, w) => { setPH(); setHash(w ? w.id : ""); });
   term.on("close", () => { syncHash(); if (planetOpener && document.body.contains(planetOpener) && planetOpener.classList.contains("planet")) { planetOpener.focus({ preventScroll: true }); } planetOpener = null; });
-  $("#btn-replay").addEventListener("click", () => { term.close(); note.classList.remove("on"); sky.startIntro(); });
+  // The button and the `replay` command: the old output fades, the log empties, and the intro starts at the top of the page.
+  let replayT = 0;
+  function replay(style) {
+    const log = $("#term-out"), busy = game.active() || !simple.hidden;
+    const go = () => {
+      log.style.transition = log.style.opacity = "";
+      if (!busy) { term.wipe(); planetOpener = null; }
+      body.classList.remove("arriving", "arrived");
+      setHash(""); note.classList.remove("on"); sky.startIntro(style);
+      if (reduced) sky.skipIntro();                        // the finished home page, no show
+    };
+    clearTimeout(replayT); clearTimeout(openT);
+    if (busy || reduced || !log.childElementCount) return go();
+    log.style.transition = "opacity .15s"; log.style.opacity = "0";
+    replayT = setTimeout(go, 150);
+  }
+  $("#btn-replay").addEventListener("click", () => replay());
 
   // ---------- keyboard: keyboard-first, mouse optional ----------
   const typingTarget = (el) => el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);

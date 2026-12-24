@@ -1,12 +1,14 @@
-/* Nikhil — portfolio. JetBrains Mono for everything, Doto (dot-matrix) for the logo. Self-hosted, zero dependencies. */
+/* Nikhil — portfolio. JetBrains Mono for everything typed or terminal (and the headline), Space Grotesk for the names of
+   things (worlds, projects, view headings), Doto (dot-matrix) for the logo. Self-hosted, zero dependencies. */
 
 :root{
   --void:#04060A; --panel:#060B10;
-  --cyan:#5FF3FF; --cyan-deep:#2C8A9A; --ice:#E9FBFF; --white:#FFFFFF;
+  --cyan:#5FF3FF; --cyan-deep:#33A0B2; --ice:#E9FBFF; --white:#FFFFFF;
   --orange:#FF8A3D; --ember:#FFB27A; --amber:#FFD27A;
   --spice:#FF3D8B;   /* the third colour, used sparingly; NK.data.accent picks it (see [data-accent] below) */
-  --text-2:#C3D3D8; --text-3:#8FA9B0; --text-4:#6F8F97;
+  --text-2:#C3D3D8; --text-3:#8FA9B0; --text-4:#75969E;      /* the faintest grey that is still 6:1 */
   --line:rgba(143,169,176,.14); --line-2:rgba(233,251,255,.2);
+  --name:"Space Grotesk",var(--mono);
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,"IBM Plex Mono",Consolas,"Liberation Mono",monospace;   /* JetBrains Mono is bundled (css/fonts.css); ui-monospace is SF Mono on Apple devices if it ever fails to load */
   --gutter:clamp(16px,4.4vw,64px);
   --hero-x:clamp(20px,8.3vw,120px);
@@ -41,7 +43,6 @@
   --text-2:#1B1B19; --text-3:#4E4D49; --text-4:#4E4D49;
   --line:#B4B2AC; --line-2:#B4B2AC;
 }
-:root[data-theme=subpixel]{ --text-4:#739399; --cyan-deep:#33A0B2 }   /* reading greys lifted to 6:1 */
 :root[data-theme=woodblock]:not(.gaming){
   color-scheme:light;
   --paper:#efe6d2; --paper-0:rgba(239,230,210,0); --paper-9:rgba(239,230,210,.94);
@@ -81,7 +82,7 @@ a{color:var(--cyan);text-decoration:none}
 a:hover{color:var(--white)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-.kbd{display:inline-block;font:500 11px/1 var(--mono);color:var(--text-3);border:1px solid var(--line-2);border-radius:4px;padding:3px 5px;margin:0 2px}
+.kbd{display:inline-block;font:500 12px/1 var(--mono);color:var(--text-3);border:1px solid var(--line-2);border-radius:4px;padding:3px 5px;margin:0 2px}
 
 /* Mouse pointer: the visitor's own system pointer; the dot grid glows under it instead (see the pointer code in sky.js).
    The earlier dot-matrix pointer images are kept as a backup: add class="cur-custom" to <html> to switch them back on. */
@@ -123,8 +124,11 @@ button,.planet,label[for]{cursor:pointer}
 @keyframes strike{0%{opacity:.2}18%{opacity:1}30%{opacity:.35}46%{opacity:1}58%{opacity:.7}70%,100%{opacity:1}}
 .logo:hover .logo-n{color:var(--white)}
 /* pause / replay sit right next to the logo, behind a hairline */
-.brand-tools{display:flex;align-items:center;gap:2px;padding-left:12px;border-left:1px solid var(--line);transition:opacity .6s var(--ease-out)}
+.brand-tools{display:flex;align-items:center;gap:10px;padding-left:12px;border-left:1px solid var(--line);transition:opacity .6s var(--ease-out)}
 .brand-tools .icon-btn{width:34px;height:34px}
+/* every header control answers over 44px, without looking any bigger */
+.top a,.top button{position:relative}
+.top a::after,.top button::after{content:"";position:absolute;left:50%;top:50%;width:100%;min-width:44px;height:44px;transform:translate(-50%,-50%)}
 #btn-motion .ic-play{display:none}
 #btn-motion.paused .ic-play{display:block}
 #btn-motion.paused .ic-pause{display:none}
@@ -155,8 +159,8 @@ button,.planet,label[for]{cursor:pointer}
 .hero{position:relative;pointer-events:none;padding-bottom:clamp(36px,6vh,56px)}   /* the pendulum hangs among the worlds now, not under the colon */
 .hero,.headline,.spark,.prompt{-webkit-user-select:none;user-select:none}
 .prompt{margin:0 0 20px;font-size:clamp(12px,1vw,14px);color:var(--text-4);min-height:1.6em;transition:opacity .8s}
-body:not(.intro) .hero .prompt{opacity:.4}                     /* zen: once ./hello has run, it steps back and the headline leads */
-.p-user{color:var(--orange)} .p-dim{color:var(--text-4)}
+.p-user{color:var(--orange);transition:color .8s} .p-dim{color:var(--text-4)}
+body:not(.intro) .hero .prompt .p-user,body:not(.intro) .hero .prompt #ty-cmd{color:var(--text-4)}   /* zen: once ./hello has run, it steps back and the headline leads */
 .bio{margin:clamp(24px,3.6vh,32px) 0 0;white-space:nowrap;font-size:16px;line-height:1.5;color:var(--text-2)}
 /* the lines hold their place from the start and only fade in: text never moves once it is on screen */
 .bio-l{display:block;opacity:0;transition:opacity .25s var(--ease-out)}
@@ -197,8 +201,9 @@ body.bio-on .bio-l.d2{transition-delay:.1s}
 .planet.born{opacity:1}
 .planet .ring{position:absolute;inset:0;border-radius:50%;transition:box-shadow .15s}
 .planet .gl{display:none}
-.planet .lbl{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:84%;transition:opacity .18s}   /* --d = the circle's diameter (set by sky.js), so the label always fits inside */
-.planet .name{font-size:clamp(10px,calc(var(--d,120px)*.112),16px);font-weight:700;line-height:1.2;color:var(--white);text-shadow:0 0 10px var(--void),0 0 3px var(--void)}
+.planet .lbl{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:92%;transition:opacity .18s}   /* --d = the circle's diameter (set by sky.js), so the label always fits inside */
+.planet .name{font:500 14.5px/1.2 var(--name);color:var(--white);text-shadow:0 0 10px var(--void),0 0 3px var(--void)}
+:root:not([data-theme=woodblock],[data-theme=epaper]) .planet .name{text-shadow:none;background:linear-gradient(var(--la,180deg),var(--white) 35%,var(--text-2) 85%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .planet.lit .lbl,.planet.gone .lbl,.planet.forming .lbl{opacity:0}
 .planet.forming{pointer-events:none}
 .planet.gone{pointer-events:none}
@@ -207,7 +212,7 @@ body.bio-on .bio-l.d2{transition-delay:.1s}
 .bob{position:absolute;z-index:5;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;touch-action:none;opacity:0;pointer-events:none}
 .bob.on{opacity:1;pointer-events:auto}
 
-.skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0}
+.skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0}
 .intro.playing .skip-hint{opacity:1;transition:opacity .6s}       /* fades in; goes at once, so it never sits under the buttons */
 /* one voice at a time (the intro's beats are in sky.js): a quiet header until the facts are up, each world's name in its
    turn, and "Open to" last */
@@ -234,18 +239,18 @@ body.arrived .universe,body.arrived .session{animation:arrive .4s ease both}
 .term-bar{display:none}
 .term-out{font-size:14px;line-height:1.7;padding-right:8px}
 .term-out:empty{display:none}
-.term-out:not(:empty){padding-bottom:18px}
+.term-out:not(:empty){padding-bottom:16px}
 .term-dock{position:sticky;bottom:0;padding:4px 0 calc(env(safe-area-inset-bottom) + 20px)}
 .term-dock::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--hero-x));right:-40px;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(4,6,10,0),var(--void) 32px);opacity:0;transition:opacity .25s;pointer-events:none}
 .term-dock.stuck::before{opacity:1}          /* only while the prompt is pinned over output (sky.js-free: IntersectionObserver in main.js) */
 .term-end{display:block;height:1px}
-.term-status{margin:16px 0 0;text-align:left;font-size:11px;line-height:22px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px}   /* one fixed height, so swapping its content moves nothing */
+.term-status{margin:16px 0 0;text-align:left;font-size:12px;line-height:22px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px}   /* one fixed height, so swapping its content moves nothing */
 /* Zen: at rest the slot says what I'm looking for; the keyboard tips take over once you type or scroll into the log */
 .term-status.idle{overflow:visible}
 .st-rest{display:none;font-size:14px;color:var(--text-3)}
 body:not(.scrolled) .term:not(.typing) .term-status .st-rest{display:inline}
 body:not(.scrolled) .term:not(.typing) .term-status .st-tips{display:none}
-.term-status .kbd{font-size:10px;padding:2px 4px;margin:0 4px 0 0}
+.term-status .kbd{font-size:12px;padding:2px 4px;margin:0 4px 0 0}
 .term-status .kbd:not(:first-child){margin-left:10px}
 .term-status b{color:var(--text-2);font-weight:700;margin-right:10px}
 .term-status .k{color:var(--cyan)}
@@ -290,8 +295,8 @@ body.scrolled .top::before{opacity:1}
 
 /* output */
 .ln{margin:0;white-space:pre-wrap;word-break:break-word}
-.ln+.ln{margin-top:6px}
-.ln.cmd{margin-top:34px;color:var(--white);font-weight:700}
+.ln+.ln{margin-top:8px}
+.ln.cmd{margin-top:32px;color:var(--white);font-weight:700}
 .ln.old{opacity:.32;transition:opacity .25s var(--ease-out)}
 .ln.old.peek{opacity:1}
 .ln.cmd:first-child{margin-top:0}
@@ -306,25 +311,25 @@ body.scrolled .top::before{opacity:1}
 .run{font:inherit;color:var(--cyan);border-radius:4px;padding:0 2px;margin:0 -2px;text-decoration:underline;text-decoration-color:rgba(95,243,255,.3);text-underline-offset:4px;transition:color .12s}
 .run:hover{color:var(--spice);text-decoration-color:var(--spice)}
 .spice{color:var(--spice);font-weight:700}
-.o-title{margin:2px 0 0;font-size:20px;line-height:1.3;font-weight:700;color:var(--white)}
-.o-kicker{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4)}
+.o-title{margin:2px 0 0;font:500 20px/1.3 var(--name);color:var(--white)}
+.o-kicker{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4)}
 .o-body{margin:8px 0 0;color:var(--text-2);max-width:62ch}
-.o-list{list-style:none;margin:14px 0 4px;padding:0}
+.o-list{list-style:none;margin:16px 0 8px;padding:0}
 .o-list li{padding:12px 0;border-top:1px solid var(--line)}
 .o-list li:first-child{border-top:0;padding-top:4px}
-.o-list .t{display:flex;gap:14px;align-items:baseline}
+.o-list .t{display:flex;gap:16px;align-items:baseline}
 .o-list.xp .t{flex-wrap:wrap;row-gap:0}                       /* a long title keeps its line; the employer goes under it */
 .o-list .n{color:var(--text-4);font-size:12px;min-width:2ch}
-.o-list .t .run{font-weight:700;color:var(--white);text-decoration:none}
+.o-list .t .run{font-family:var(--name);font-weight:500;color:var(--white);text-decoration:none}
 .o-list .t .run:hover{color:var(--spice)}
-.o-list .s{margin:2px 0 0 calc(2ch + 14px);color:var(--text-3)}
-.o-list .g{margin:2px 0 0 calc(2ch + 14px);font-size:12px;color:var(--cyan-deep)}
+.o-list .s{margin:2px 0 0 calc(2ch + 16px);color:var(--text-3)}
+.o-list .g{margin:2px 0 0 calc(2ch + 16px);font-size:12px;color:var(--cyan-deep)}
 .o-hl{list-style:none;margin:12px 0 0;padding:0}
 .o-hl li{position:relative;padding-left:22px;margin:6px 0;color:var(--text-2)}
 .o-hl li::before{content:"▸";position:absolute;left:0;color:var(--spice)}
 .o-hl b{color:var(--white)}
-.o-actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 22px}
-.o-display{margin:6px 0 4px;font-size:clamp(34px,4vw,52px);line-height:1.05;font-weight:500;letter-spacing:-.01em;color:var(--ice);-webkit-mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px;mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px}
+.o-actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 22px}
+.o-display{margin:6px 0 4px;font-size:clamp(34px,4vw,52px);line-height:1.05;font-family:var(--name);font-weight:500;letter-spacing:-.01em;color:var(--ice);-webkit-mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px;mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px}
 .o-kicker.hl{color:var(--cyan)}
 .dotfig{display:block;margin:40px 0;cursor:zoom-in}
 @media (max-width:760px){.dotfig{margin:28px 0}}
@@ -339,28 +344,28 @@ body.scrolled .top::before{opacity:1}
 .figview-x{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:16px;min-width:44px;min-height:32px;padding:0 12px;font:inherit;font-size:12px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;cursor:pointer}
 @keyframes figview{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.figview{animation:none}}
-.o-rows{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)}
-.o-rows li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.o-rows{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.o-rows li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
 .o-rows .n{color:var(--text-4);font-size:12px}
-.o-rows .run{font-weight:700;color:var(--white);text-decoration:none}
+.o-rows .run{font-family:var(--name);font-weight:500;color:var(--white);text-decoration:none}
 .o-rows .run:hover{color:var(--spice)}
 .o-rows p{margin:4px 0 0;color:var(--text-3);font-size:13px;line-height:1.6}
-.o-rows .g{font-size:11px;letter-spacing:.08em;color:var(--cyan);text-align:right;max-width:200px}
+.o-rows .g{font-size:12px;letter-spacing:.08em;color:var(--cyan);text-align:right;max-width:200px}
 .tcur{display:inline-block;width:3px;height:18px;margin-left:5px;vertical-align:-4px}
 .fadein{animation:fin .22s var(--ease-out) both}
 @keyframes fin{from{opacity:0;transform:translateY(4px)}}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:4px 0}
 .kv dt{color:var(--text-4)} .kv dd{margin:0}
-.help-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 28px;margin:2px 0 14px}
+.help-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 24px;margin:2px 0 16px}
 .help-grid .d{color:var(--text-3)}
 
 /* ---------- simple view ---------- */
 .simple{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--void);padding:calc(env(safe-area-inset-top) + 24px) var(--gutter) 96px}
 .simple-in{max-width:720px;margin:0 auto}
 .simple-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:56px}
-.simple h1{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:800;color:var(--white);margin:0 0 10px;letter-spacing:-.02em}
+.simple h1{font:500 clamp(30px,5vw,44px)/1.1 var(--name);color:var(--white);margin:0 0 10px;letter-spacing:-.02em}
 .simple h2{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin:64px 0 16px}
-.simple h3{font-size:16px;font-weight:700;color:var(--white);margin:0}
+.simple h3{font:500 16px/1.6 var(--name);color:var(--white);margin:0}
 .simple p{margin:0 0 12px;max-width:64ch}
 .simple .lead{font-size:16px;color:var(--text-3)}
 .simple ul{list-style:none;padding:0;margin:0}
@@ -425,7 +430,7 @@ body.touring .planet{pointer-events:none}
   .tour-cap b{grid-column:1;grid-row:1}
   .tour-cap .tl{grid-column:1 / -1;grid-row:2;overflow:hidden;text-overflow:ellipsis}
   .tour-dots{grid-column:2;grid-row:1}
-  .tour-stop{display:block;grid-column:3;grid-row:1;font-size:11px;color:var(--text-4)}
+  .tour-stop{display:block;grid-column:3;grid-row:1;font-size:12px;color:var(--text-4)}
 }
 .tour-dots{display:flex;gap:8px}
 .tour-dots i{width:6px;height:6px;border:1px solid var(--text-4)}
@@ -453,7 +458,7 @@ body.touring .planet{pointer-events:none}
 .v-file[aria-current]{background:rgba(95,243,255,.1);color:var(--white)}
 .v-file[hidden]{display:none}
 .v-tags{display:flex;flex-wrap:wrap;gap:6px;padding:14px 18px;border-top:1px solid var(--line)}
-.v-sync{margin:0;padding:10px 18px 0;font-size:11px;color:var(--text-4)}
+.v-sync{margin:0;padding:10px 18px 0;font-size:12px;color:var(--text-4)}
 .tag{display:inline-block;padding:1px 9px;border-radius:999px;background:rgba(95,243,255,.1);color:var(--cyan);font-size:12px;line-height:1.7}
 .tag span{color:var(--text-4)}
 .tag:hover{background:rgba(95,243,255,.18);color:var(--white)}
@@ -466,7 +471,7 @@ body.touring .planet{pointer-events:none}
 .v-only-m{display:none}
 .v-scroll{flex:1;overflow:auto;overscroll-behavior:contain}
 .v-doc{max-width:720px;margin:0 auto;padding:48px 32px 120px;font-size:15px;line-height:1.75}
-.v-title{margin:0 0 16px;font-size:clamp(26px,3.4vw,36px);line-height:1.2;font-weight:700;color:var(--white);letter-spacing:-.01em}
+.v-title{margin:0 0 16px;font:500 clamp(26px,3.4vw,36px)/1.2 var(--name);color:var(--white);letter-spacing:-.01em}
 .v-lede{color:var(--text-3);margin:0 0 28px}
 .v-props{margin:0 0 32px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
 .v-props div{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:3px 0}
@@ -518,7 +523,7 @@ a.wl.unresolved{color:var(--text-3);text-decoration-style:dashed;text-decoration
 .v-pager a .dim{font-weight:400;font-size:12px}
 .v-pager a.r{text-align:right;margin-left:auto}
 .v-outline{padding:calc(env(safe-area-inset-top) + 86px) 20px 20px 8px;border-left:1px solid var(--line);overflow:auto}
-.v-outline-h{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4)}
+.v-outline-h{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4)}
 .v-outline a{display:block;padding:4px 0;font-size:12px;color:var(--text-3);line-height:1.4}
 .v-outline a:hover{color:var(--white)}
 @media (max-width:1180px){.v-app{grid-template-columns:260px minmax(0,1fr)}.v-outline{display:none}}
@@ -592,7 +597,6 @@ html.gaming .session{visibility:hidden}
   .headline{font-size:clamp(32px,10.4vw,46px)}
   .headline .dm{--dot:2.5px}
   .spark{font-size:clamp(13px,3.9vw,16px);margin-top:28px}
-  .planet .name{font-size:12.5px}
   .term .p-user,.term .p-user+.p-dim{display:none}          /* ~$ on phones: room for the command */
   .term-status{display:none}
   .term-dock{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
@@ -600,8 +604,8 @@ html.gaming .session{visibility:hidden}
   .o-rows li{grid-template-columns:28px minmax(0,1fr)}
   .o-rows .g{grid-column:2;text-align:left;max-width:none}
   .bio-long{display:none!important}
-  .hud-top{top:calc(env(safe-area-inset-top) + 66px);white-space:normal;width:92vw;text-align:center;font-size:11px}
-  .hud-help{top:calc(env(safe-area-inset-top) + 112px);bottom:auto;font-size:11px}
+  .hud-top{top:calc(env(safe-area-inset-top) + 66px);white-space:normal;width:92vw;text-align:center;font-size:12px}
+  .hud-help{top:calc(env(safe-area-inset-top) + 112px);bottom:auto;font-size:12px}
   .hud-msg:not(.card){top:calc(env(safe-area-inset-top) + 138px)}.hud-msg{font-size:14px}   /* at the top: the sling and your thumb are at the bottom */
 }
 @media (max-height:620px) and (min-width:761px){ :root{--hero-top:88px} }
@@ -615,7 +619,7 @@ html.gaming .session{visibility:hidden}
   .planet.hot .gl{color:var(--ember)}
   .planet.lit .gl,.planet.gone .gl,.planet.forming .gl{opacity:0}
   .planet .lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:112px;padding:6px 0 0}   /* names stay on one line */
-  .planet .name{font-size:12px;line-height:1.25}
+  .planet .name{font-size:13px;line-height:1.25}
   .planet.lit .lbl{opacity:1}
   /* the first screen is the hero and the worlds; the prompt and chips are a solid bar at the bottom */
   .term{padding-bottom:calc(env(safe-area-inset-bottom) + 122px)}
@@ -660,7 +664,7 @@ html.gaming .session{visibility:hidden}
   .bio{display:none}
   .spark{margin-top:12px;font-size:14px}
   .term-status,.chips{display:none!important}
-  .planet .name{font-size:11px}
+  .planet .name{font-size:12px}
   .term-dock{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
 @media (prefers-reduced-motion:reduce){

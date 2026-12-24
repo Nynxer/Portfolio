@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.0.3 (24 Dec 2026)
+The worlds catch the light.
+
+- At rest each world makes room for its name, and the side towards the flame is a little brighter. The names are set in Space Grotesk, one size
+- Point at a world and it fills with fine dots, its symbol a dark gap in the light. The torch goes on past it and throws the symbol behind (where there is room)
+- The flame is drawn twice as fine: warm at the bob, cooling into cyan sparks. In `subpixel` it reads orange
+- Names of things (projects, view headings) use Space Grotesk too; everything typed stays in the terminal face
+- Faint greys and the finished `./hello` are readable, the header buttons are finger-sized, nothing is smaller than 12px
+- Fixed an error when resizing or printing the simple view
+- Replay (button and command) clears the log and starts the intro at the top, where you can see it
+
 ## v2.0.2 (24 Dec 2026)
 The photos, redone.
 

@@ -8,7 +8,7 @@
      name      id used by `theme <name>` and <html data-theme>
      desc      three to six words        swatch  five CSS colours
      vars      {"--token": value} set on <html> while active (see css/themes.css: --void, --tint ...)
-     palette   overrides for sky.js: cyan deep ice orange ember spice glow ([r,g,b]), void fill hot sig (css),
+     palette   overrides for sky.js: cyan deep ice orange ember spice glow ([r,g,b]), void fill hot (css),
                  grid (resting dot size) rest(x,y,i,j,area) (0..1, how strong a resting dot is; area has W H tall col
                  heroBottom lamp)
                flint spark ([[rgb],[rgb]]), color(c,a) dots(ctx,xy,rgb,a,size) veil(ctx,amount) fps lamp blur flat cool trail
@@ -17,9 +17,12 @@
                  planet(ctx, p, t, env)          one world: centre p.x, p.y + p.dy, radius p.R * p.scale,
                                                  p.w (data), p.lit 0..1
                  bob(ctx, x, y, t, env)          the pendulum's flame head (the string stays)
+                 shadow(g, p, x, y, size, env)   a lit world's symbol behind it (painted once, kept); false = none
                and switches: flame threads string marks (false = sky.js leaves them out), ownBurst (planet() also paints
                a bursting world), game:false (Orbit Sling keeps the universe look)
-               env = { cell, gx0, gy0, dpr, P (the merged palette) }
+               env = { cell, gx0, gy0, dpr, P (the merged palette), light(p) -> {x, y} towards the flame,
+                       room(p) -> {w, h} half extents of what sits inside a world,
+                       symbol(g, p, x, y, size, colour), symSize(glyph, R) }
    ========================================================================== */
 window.NK = window.NK || {};
 

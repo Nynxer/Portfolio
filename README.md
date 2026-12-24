@@ -3,7 +3,8 @@
 **Live:** https://nynxer.github.io/Portfolio/ (GitHub Pages, deployed from `main`; `.nojekyll` keeps files served as-is)
 
 Open `index.html` directly, or serve the folder with anything (`python -m http.server`).
-No build step, no framework, no requests to anyone else. About 260 KB gzipped, the dot photos and the font being the big ones.
+No build step, no framework, no requests to anyone else. About 270 KB gzipped, the dot photos and the fonts being the big ones.
+Fonts, all self-hosted: JetBrains Mono for everything typed or terminal (and the headline), Space Grotesk 500 for the names of things (worlds, projects, view headings), Doto for the logo.
 
 ## What's in it
 - A terminal and a dot-matrix universe of five worlds. `help` lists the commands.

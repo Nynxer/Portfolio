@@ -669,7 +669,7 @@
   const renderer = {
     rise: true,                                        // the intro floats the lanterns up one by one
     // what sky.js leaves out for this theme: its flame, the hub threads, the string, the mark rings
-    flame: false, threads: false, string: false, marks: false, ownBurst: true,
+    flame: false, threads: false, string: false, marks: false, ownBurst: true, shadow: false,
     game: false,                                  // Orbit Sling plays on the neutral universe backdrop
     background(ctx, W, H, t) { background(ctx, W, H, t, NK.sky.motion); },
     planet(ctx, p, t) {
