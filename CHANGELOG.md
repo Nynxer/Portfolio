@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.0.5 (25 Dec 2026)
+- The worlds and their names drift smoothly again. In v2.0.3 they hopped from pixel to pixel, and their lit side turned in steps
+
 ## v2.0.4 (25 Dec 2026)
 - Intro: the lines under the name fade in one right after the other, without the long wait in between
 

@@ -196,8 +196,9 @@ NK.sky = (function () {
     const f = flameHome(), a = p.fly ? Math.atan2(f.y - p.sy, f.x - p.sx) : Math.atan2(f.y - p.y, f.x - p.x);     // flying in: lit as where it will land
     if (p.la == null || Math.abs(Math.atan2(Math.sin(a - p.la), Math.cos(a - p.la))) > 0.14) {
       p.la = a;
-      p.el.style.setProperty("--la", Math.round(a * 180 / Math.PI + 270) % 360 + "deg");     // the name's gradient runs away from it
     }
+    const deg = Math.round(a * 60 / Math.PI) * 3;                                              // the name's gradient follows in small steps
+    if (deg !== p.lb) { p.lb = deg; p.el.style.setProperty("--la", (deg + 270) % 360 + "deg"); }
     return { x: Math.cos(p.la), y: Math.sin(p.la) };
   }
   // Half the width and height of whatever sits inside the circle (the name; on tall layouts the symbol): the dots make room.
@@ -228,9 +229,9 @@ NK.sky = (function () {
     c.fillText(g, X, y);
     if (weight) { c.strokeStyle = colour; c.lineWidth = weight; c.lineJoin = "round"; c.strokeText(g, X, y); }
   }
-  function sheet(w, h) {
-    const c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function sheet(w, h, d = dpr) {
+    const c = document.createElement("canvas"); c.width = Math.ceil(w * d); c.height = Math.ceil(h * d);
+    const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0);
     return [c, g];
   }
   // lists of dots sorted by brightness, so each step is painted in one go
@@ -240,7 +241,10 @@ NK.sky = (function () {
   // Two layers of resting dots (one of them breathes: the slow shimmer), and the lit disc.
   function artOf(p) {
     const L = lightOn(p), b = room(p), a = p.art;
-    if (a && a.look === look && a.la === p.la && a.room === b && Math.abs(p.R - a.R) < 0.4) return a;
+    if (a && a.look === look && a.la === p.la && a.room === b && Math.abs(p.R - a.R) < 2) return a;
+    // new light or size: the new painting fades in over the old one, so nothing ticks
+    p.was = a && a.look === look && p.born && !p.fly && motion ? a : null; p.since = t;
+    const fineD = dpr < 1.5 ? dpr * 2 : dpr;       // painted finer than the screen: it glides between pixels and stays crisp
     const R = p.R, size = Math.ceil((R * 2 + 6) * dpr) / dpr, c = size / 2, col = p.w.color === "orange" ? RGB.orange : RGB.cyan;
     const ring = (g, lit) => {
       const gr = g.createLinearGradient(c + L.x * R, c + L.y * R, c - L.x * R, c - L.y * R);
@@ -248,7 +252,7 @@ NK.sky = (function () {
       g.strokeStyle = gr; g.lineWidth = lit ? 1.6 : 1.1; g.beginPath(); g.arc(c, c, R, 0, TAU); g.stroke();
     };
     const paint = (g, steps) => steps.forEach((xy, k) => { const v = k / (steps.length - 1); if (xy.length) dots(g, xy, col, v, 1.3 + 1.1 * v); });
-    const layers = [sheet(size, size), sheet(size, size)], rest = [byStep(13), byStep(13)], st = R > 60 ? 6 : 5.4, n = Math.floor(R / st);
+    const layers = [sheet(size, size, fineD), sheet(size, size, fineD)], rest = [byStep(13), byStep(13)], st = R > 60 ? 6 : 5.4, n = Math.floor(R / st);
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const x = i * st, y = j * st, d = Math.hypot(x, y) / R; if (d > 0.96) continue;
       const side = (x * L.x + y * L.y) / R, rim = Math.pow(clamp((d - 0.4) / 0.56, 0, 1), 1.7);
@@ -258,7 +262,7 @@ NK.sky = (function () {
     }
     paint(layers[0][1], rest[0]); paint(layers[1][1], rest[1]); ring(layers[1][1], false);
     return (p.art = { look, la: p.la, room: b, R, size, rest: layers[1][0], breath: layers[0][0], lit: null, paintLit() {
-      const [cv2, g] = sheet(size, size), steps = byStep(8), q = 4, m = Math.floor(R / q);
+      const [cv2, g] = sheet(size, size, fineD), steps = byStep(8), q = 4, m = Math.floor(R / q);
       for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
         const x = i * q, y = j * q, d = Math.hypot(x, y) / R; if (d > 0.95) continue;
         steps[Math.round(clamp(0.72 + 0.34 * (x * L.x + y * L.y) / R - 0.1 * d, 0.22, 1) * 7)].push(c + x, c + y);
@@ -1212,16 +1216,19 @@ NK.sky = (function () {
     ctx.fillStyle = p.w.color === "orange" ? P.hot : P.fill;
     ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill();
     // at rest: dots that make room for the name, brighter on the flame's side; pointed at: the lit disc fades in over them
-    const a = artOf(p), s = a.size * R / a.R;
-    const x = Math.round((X - s / 2) * dpr) / dpr, y = Math.round((Y - s / 2) * dpr) / dpr;      // on whole pixels, or the dots go soft
-    const whole = ctx.globalAlpha, grown = carve ? form : 1, front = orbiting() && p.z != null ? 0.93 + 0.07 * p.z : 1;
-    if (lit < 0.99 && grown > 0.02) {
-      ctx.globalAlpha = whole * grown * (1 - lit) * front;
-      ctx.drawImage(a.rest, x, y, s, s);
-      ctx.globalAlpha *= motion && mode !== "game" ? 0.86 + 0.14 * Math.sin(t * 1.4 + p.phase * 2) : 1;
-      ctx.drawImage(a.breath, x, y, s, s);
-    }
-    if (lit > 0.01) { ctx.globalAlpha = whole * lit; ctx.drawImage(a.lit || (a.lit = a.paintLit()), x, y, s, s); }
+    const a = artOf(p), whole = ctx.globalAlpha, grown = carve ? form : 1, front = orbiting() && p.z != null ? 0.93 + 0.07 * p.z : 1;
+    const breath = motion && mode !== "game" ? 0.86 + 0.14 * Math.sin(t * 1.4 + p.phase * 2) : 1;
+    const show = (art, k) => {                     // at its true place, not on whole pixels: a slow drift must not hop
+      const s = art.size * R / art.R, x = X - s / 2, y = Y - s / 2;
+      if (lit < 0.99 && grown > 0.02) {
+        ctx.globalAlpha = whole * grown * (1 - lit) * front * k; ctx.drawImage(art.rest, x, y, s, s);
+        ctx.globalAlpha *= breath; ctx.drawImage(art.breath, x, y, s, s);
+      }
+      if (lit > 0.01) { ctx.globalAlpha = whole * lit * k; ctx.drawImage(art.lit || (art.lit = art.paintLit()), x, y, s, s); }
+    };
+    const k = p.was ? clamp((t - p.since) / 0.7, 0, 1) : 1;
+    if (k < 1) show(p.was, 1 - k); else p.was = null;
+    show(a, k);
     ctx.globalAlpha = whole;
     if (carve && form < 1) {                     // the grid dots it was cut from, fading as the planet's own dots take over
       const sl = p.fly.slab, k = 1 - form;

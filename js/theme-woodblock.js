@@ -427,6 +427,16 @@
     cooled.set(sprite, c);
     return c;
   }
+  // A print blown up to its size on screen, once: hard-edged cells that can still sit between two screen pixels,
+  // so a drifting lantern glides instead of hopping.
+  const blown = new WeakMap();
+  function big(c, s) {
+    const k = Math.max(2, Math.ceil(s * Math.min(window.devicePixelRatio || 1, 2))), had = blown.get(c);
+    if (had && had.k === k) return had;
+    const o = document.createElement("canvas"); o.k = k; o.width = c.width * k; o.height = c.height * k;
+    const g = o.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height);
+    blown.set(c, o); return o;
+  }
   function planet(ctx, p, t) {
     const motion = NK.sky.motion, s = G ? G.s : 3, N = night();
     let X, Y, sc, alpha, lit = p.lit, dy = 0;
@@ -445,15 +455,16 @@
     const r = Math.round(p.R / s), tint = tintOf(p.w);
     const sway = motion && !p.fly ? Math.sin(t * 0.62 + p.phase * 1.7) * 0.028 : 0;
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.translate(X, Y); ctx.scale(sc * s, sc * s);
+    const put = (c, k = 1) => ctx.drawImage(big(c, s), -c.width / 2 * k, -c.height / 2 * k, c.width * k, c.height * k);
     const dim = p.dim || 0, glow = (N ? (G.tall ? 0.16 : 0.25) + lit * 0.4 : lit * 0.8) * (1 - dim);
-    if (glow > 0.01) { const g = halo(r, N), k = G.tall ? 0.66 : 1; ctx.globalAlpha = alpha * glow; ctx.drawImage(g, -g.width / 2 * k, -g.height / 2 * k, g.width * k, g.height * k); }
+    if (glow > 0.01) { const g = halo(r, N), k = G.tall ? 0.66 : 1; ctx.globalAlpha = alpha * glow; put(g, k); }
     ctx.transform(1, 0, sway, 1, 0, 0);                   // the bottom swings a touch; the middle, where the name is, stays put
     const c = sprite(r, tint, false, N);
-    ctx.globalAlpha = alpha; ctx.drawImage(c, -c.width / 2, -c.height / 2);
-    if (lit > 0.01) { ctx.globalAlpha = alpha * lit; ctx.drawImage(sprite(r, tint, true, N), -c.width / 2, -c.height / 2); }
-    if (dim > 0.01) { ctx.globalAlpha = alpha * dim; ctx.drawImage(cool(c, N), -c.width / 2, -c.height / 2); }
+    ctx.globalAlpha = alpha; put(c);
+    if (lit > 0.01) { ctx.globalAlpha = alpha * lit; put(sprite(r, tint, true, N)); }
+    if (dim > 0.01) { ctx.globalAlpha = alpha * dim; put(cool(c, N)); }
     ctx.restore();
   }
 
