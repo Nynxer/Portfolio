@@ -17,9 +17,10 @@
                  planet(ctx, p, t, env)          one world: centre p.x, p.y + p.dy, radius p.R * p.scale,
                                                  p.w (data), p.lit 0..1
                  bob(ctx, x, y, t, env)          the pendulum's flame head (the string stays)
+                 veil(ctx, W, H)                 during Orbit Sling: quieten the background behind the board
                  shadow(g, p, x, y, size, env)   a lit world's symbol behind it (painted once, kept); false = none
                and switches: flame threads string marks (false = sky.js leaves them out), ownBurst (planet() also paints
-               a bursting world), game:false (Orbit Sling keeps the universe look)
+               a bursting world)
                env = { cell, gx0, gy0, dpr, P (the merged palette), light(p) -> {x, y} towards the flame,
                        room(p) -> {w, h} half extents of what sits inside a world,
                        symbol(g, p, x, y, size, colour), symSize(glyph, R) }
@@ -59,7 +60,7 @@ NK.theme = (function () {
   }
   // Woodblock is big, so until it is wanted only its name is here. While it loads the canvas shows its bare ground.
   const PAPERS = () => (root.dataset.wood === "night" ? "#0e1629" : "#eae3cf");
-  const blank = { flame: false, threads: false, string: false, marks: false, game: false, planet() {}, bob() {},
+  const blank = { flame: false, threads: false, string: false, marks: false, planet() {}, bob() {},
     background(ctx, W, H) { ctx.fillStyle = PAPERS(); ctx.fillRect(0, 0, W, H); } };
 
   // ---------- registry ----------

@@ -5,16 +5,16 @@
   const G = 2600;                          // gravity constant (virtual units)
   const H = 1 / 240;                       // fixed physics step
   const MAX_T = 9;                         // seconds before a shot counts as lost
-  const COMET_R = 8, BEACON_R = 30, MARGIN = 260;
+  const COMET_R = 8, BEACON_R = 30, SPARK_R = 24, MARGIN = 260;
   const LAUNCH = { x: 170, y: 500 };
 
   // w = index into NK.data.worlds (which planet plays the part)
   const LEVELS = [
-    { name: "First light", beacon: { x: 1390, y: 610 }, planets: [{ w: 0, x: 820, y: 380, R: 110 }] },
-    { name: "In the way", beacon: { x: 1420, y: 500 }, planets: [{ w: 1, x: 800, y: 500, R: 120 }] },
-    { name: "Around the back", beacon: { x: 1040, y: 860 }, planets: [{ w: 2, x: 900, y: 560, R: 130 }] },
-    { name: "Two moons", beacon: { x: 1420, y: 250 }, planets: [{ w: 3, x: 640, y: 330, R: 95 }, { w: 0, x: 1000, y: 660, R: 115 }] },
-    { name: "Grand tour", beacon: { x: 1440, y: 830 }, planets: [{ w: 0, x: 700, y: 290, R: 105 }, { w: 1, x: 1180, y: 620, R: 80 }, { w: 2, x: 560, y: 760, R: 85 }, { w: 3, x: 1250, y: 230, R: 80 }, { w: 4, x: 930, y: 500, R: 55 }] }
+    { name: "First light", sparks: [[1110,420],[450,300],[720,750]], beacon: { x: 1390, y: 610 }, planets: [{ w: 0, x: 820, y: 380, R: 110 }] },
+    { name: "In the way", sparks: [[540,240],[1080,240],[720,810]], beacon: { x: 1420, y: 500 }, planets: [{ w: 1, x: 800, y: 500, R: 120 }] },
+    { name: "Around the back", sparks: [[840,900],[390,720],[630,780]], beacon: { x: 1040, y: 860 }, planets: [{ w: 2, x: 900, y: 560, R: 130 }] },
+    { name: "Two moons", sparks: [[630,510],[1290,540],[1020,120]], beacon: { x: 1420, y: 250 }, planets: [{ w: 3, x: 640, y: 330, R: 95 }, { w: 0, x: 1000, y: 660, R: 115 }] },
+    { name: "Grand tour", sparks: [[360,900],[1200,450],[390,270]], beacon: { x: 1440, y: 830 }, planets: [{ w: 0, x: 700, y: 290, R: 105 }, { w: 1, x: 1180, y: 620, R: 80 }, { w: 2, x: 560, y: 760, R: 85 }, { w: 3, x: 1250, y: 230, R: 80 }, { w: 4, x: 930, y: 500, R: 55 }] }
   ];
 
   const speed = (power) => 260 + power * 900;
@@ -111,7 +111,7 @@
     return Object.assign({ n, key, seed: -1 }, LEVELS[3]);        // never seen in practice; a known good level
   }
 
-  const api = { daily, dayKey, dayNumber, straightHits, VW, VH, H, LEVELS, LAUNCH, COMET_R, BEACON_R, launch, step, simulate, preview, speed };
+  const api = { daily, dayKey, dayNumber, straightHits, candidate, rng, EPOCH, SPARK_R, G, MARGIN, MAX_T, VW, VH, H, LEVELS, LAUNCH, COMET_R, BEACON_R, launch, step, simulate, preview, speed };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.NK = root.NK || {}; root.NK.sling = api; }
 })(typeof window !== "undefined" ? window : globalThis);

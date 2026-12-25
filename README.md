@@ -11,6 +11,7 @@ Fonts, all self-hosted: JetBrains Mono for everything typed or terminal (and the
 - `theme` changes the look: `universe` (default), `woodblock` (sky lanterns, day and night by your clock), `epaper`, `amber`, `phosphor`, `subpixel`.
   The choice is remembered; `?theme=<name>` picks one for a visit, `?wood=day|night` forces the hour.
 - `grep <word>` searches projects, jobs and skills and marks the matching worlds. `tour` walks through them in 30 seconds; any key stops it.
+- `sling` is a small gravity game: Classic (five levels) or Wild Orbits (ten, each world with its own rule). `sling classic` and `sling wild` go straight in.
 - `sling daily` is one Orbit Sling level a day (UTC), the same for everyone, numbered from 1 January 2027 (before that: practice, #0).
 - Simple view: one plain page for a quick read or for printing.
 - Works offline after the first visit (https and localhost).
@@ -65,7 +66,7 @@ Fonts, all self-hosted: JetBrains Mono for everything typed or terminal (and the
 | `js/theme.js` + `css/themes.css` | the theme registry (the plug-in contract is at the top of `theme.js`) and the looks' styles |
 | `js/theme-looks.js` | amber, phosphor, epaper and subpixel painters, fetched when one is on |
 | `js/theme-woodblock.js` + `css/theme-woodblock.css` | the woodblock theme: land, water and sky lanterns |
-| `js/game.js` + `js/sling-core.js` | Orbit Sling and the daily level (shake / yank the pendulum, or type `sling`) |
+| `js/game.js`, `js/sling-*.js` | Orbit Sling (shake / yank the pendulum, or type `sling`): `core` physics and Classic, `wild` the five world rules, `daily` the daily and Friday levels, `draw` the board |
 | `js/figure.js` + `js/photos.js` | the dot-matrix photos |
 | `js/blog.js` + `js/markdown.js` | Obsidian-style blog reader |
 | `js/main.js` | wiring, keyboard, simple view, URL hashes, offline registration |
@@ -74,7 +75,7 @@ Fonts, all self-hosted: JetBrains Mono for everything typed or terminal (and the
 | `tests/` | `for t in tests/*.test.js; do node $t; done`: levels are solvable, the daily generator, version and precache list, the offline worker |
 
 ## Deep links
-`#/automation` · `#/ai-robotics/pluto` · `#/whoami` · `#/experience` · `#/contact` · `#/blog` · `#/blog/pluto` · `#/blog/tag/go` · `#/simple` · `#/sling` · `#/sling-daily`
+`#/automation` · `#/ai-robotics/pluto` · `#/whoami` · `#/experience` · `#/contact` · `#/blog` · `#/blog/pluto` · `#/blog/tag/go` · `#/simple` · `#/sling` · `#/sling-classic` · `#/sling-wild` · `#/sling-daily`
 
 ## Keyboard
 `/` focus terminal · type anywhere to start · `tab` complete · `↑` history · `esc` back ·

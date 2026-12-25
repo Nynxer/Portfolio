@@ -265,7 +265,8 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(skyC, 0, 0, skyC.width * s, skyC.height * s);
     if (motion) drift += dt;                              // their own clock: stands still when motion is off
-    const far = farLanterns(drift);
+    const playing = NK.sky.mode === "game";
+    const far = playing ? [] : farLanterns(drift);         // while playing, the only lantern in the sky is yours
     ctx.save(); ctx.scale(s, s);
     for (const l of far) {
       const c = mini(l.size);
@@ -301,7 +302,7 @@
       f(x, y, C.glint, 3 + R() * 6);
     }
     const sky = NK.sky, pend = sky && sky.pend;
-    if (pend && pend.visible && !pend.leaping) {
+    if (pend && pend.visible && !pend.leaping && !playing) {
       const x = pend.x / s;
       for (let j = 2, n = 0; j < wh; j += 2, n++) {
         const len = 3 + ((n * 5) % 7); g2.globalAlpha = (N ? 0.6 : 0.75) * (1 - j / wh * 0.6);
@@ -314,7 +315,7 @@
       for (let j = 0; j < 2 + (l.size > 2); j++) f(l.x - l.size * 0.8 + Math.sin(t * 1.1 + j * 2 + l.x) * 1.2, hz + 3 + j * 3 + (l.size % 3) * 2, "#f6a94b", l.size * 1.6);
     }
     g2.globalAlpha = 1;
-    FISH.slice(0, tall ? 1 : 2).forEach(([u, depth, sp], i) => {
+    FISH.slice(0, playing ? 0 : tall ? 1 : 2).forEach(([u, depth, sp], i) => {
       const a = t * sp / 60 + i * 2, x = w * u + Math.sin(a) * w * 0.035, dir = Math.cos(a) > 0 ? 1 : -1, y = hz + wh * depth + Math.sin(t * 0.6 + i) * 0.6;
       const [c1, c2] = i ? [C.koi[1], C.koi[0]] : C.koi, tail = Math.sin(t * 3 + i) * 0.9;
       f(x - 4, y, c1, 8, 2); f(x - 3, y - 1, c1, 5); f(x - 3, y + 2, c1, 5); f(x - 1, y, c2, 3);
@@ -431,11 +432,13 @@
   // so a drifting lantern glides instead of hopping.
   const blown = new WeakMap();
   function big(c, s) {
-    const k = Math.max(2, Math.ceil(s * Math.min(window.devicePixelRatio || 1, 2))), had = blown.get(c);
-    if (had && had.k === k) return had;
+    const k = Math.max(2, Math.ceil(s * Math.min(window.devicePixelRatio || 1, 2)));
+    let sizes = blown.get(c);                          // one print can be wanted at two sizes: a world's halo and the comet's
+    if (!sizes) blown.set(c, (sizes = new Map()));
+    if (sizes.has(k)) return sizes.get(k);
     const o = document.createElement("canvas"); o.k = k; o.width = c.width * k; o.height = c.height * k;
     const g = o.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height);
-    blown.set(c, o); return o;
+    sizes.set(k, o); return o;
   }
   function planet(ctx, p, t) {
     const motion = NK.sky.motion, s = G ? G.s : 3, N = night();
@@ -447,13 +450,14 @@
     } else {
       if (!p.born || p.scale < 0.02 || (p.gone && p.scale < 0.999)) return;
       // slow rise and fall, each a little out of step with the others
-      dy = motion && !p.fly ? Math.sin(t * 0.45 + p.phase) * 4.5 + Math.sin(t * 0.23 + p.phase * 2.1) * 2 : 0;
+      dy = motion && !p.fly && NK.sky.mode !== "game" ? Math.sin(t * 0.45 + p.phase) * 4.5 + Math.sin(t * 0.23 + p.phase * 2.1) * 2 : 0;
       p.dy = dy; X = p.x; Y = p.y + dy; sc = p.scale; alpha = p.fly && p.fly.carve ? 1 : p.form == null ? 1 : p.form;
       // coming back after a visit: it drifts up into its place instead of growing there
       if (!p.fly && sc < 0.999 && NK.sky.mode === "idle") { const u = clamp((sc - 0.4) / 0.6); Y += (1 - u) * 90; alpha = u; sc = 1; }
     }
     const r = Math.round(p.R / s), tint = tintOf(p.w);
-    const sway = motion && !p.fly ? Math.sin(t * 0.62 + p.phase * 1.7) * 0.028 : 0;
+    if (r < 4) return;                                    // too small to be a lantern (Orbit Sling puts spare worlds away like this)
+    const sway = motion && !p.fly && NK.sky.mode !== "game" ? Math.sin(t * 0.62 + p.phase * 1.7) * 0.028 : 0;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.translate(X, Y); ctx.scale(sc * s, sc * s);
@@ -466,6 +470,30 @@
     if (lit > 0.01) { ctx.globalAlpha = alpha * lit; put(sprite(r, tint, true, N)); }
     if (dim > 0.01) { ctx.globalAlpha = alpha * dim; put(cool(c, N)); }
     ctx.restore();
+  }
+
+  // ---------- Orbit Sling: your comet is one small sky lantern, and the print steps back behind the board ----------
+  // Drawn like the worlds (blown up once, then smoothed), so the comet glides between pixels instead of hopping.
+  function stamp(ctx, c, x, y, s) { ctx.drawImage(big(c, s), x - c.width * s / 2, y - c.height * s / 2, c.width * s, c.height * s); }
+  function lanternAt(ctx, x, y, r, lit) {
+    const N = night(), a = Math.max(5, Math.round(r / 2)), c = sprite(a, HOT, !!lit, N), s = r / a;
+    ctx.save(); ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = N ? 0.4 : 0.55; stamp(ctx, halo(a, N), x, y, s);
+    ctx.globalAlpha = 1; stamp(ctx, c, x, y, s);
+    ctx.restore();
+  }
+  function glowAt(ctx, x, y, r, strength) {
+    const k = Math.max(6, Math.round(r / 3));
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = strength;
+    stamp(ctx, halo(k, night()), x, y, r / k);
+    ctx.restore();
+  }
+  function veil(ctx, W, H) {
+    const rgb = night() ? "20,31,56" : "239,230,210";
+    ctx.fillStyle = `rgba(${rgb},.5)`; ctx.fillRect(0, 0, W, H);
+    const foot = ctx.createLinearGradient(0, H - 130, 0, H - 40);       // plain paper under the buttons and the help line
+    foot.addColorStop(0, `rgba(${rgb},0)`); foot.addColorStop(1, `rgba(${rgb},.92)`);
+    ctx.fillStyle = foot; ctx.fillRect(0, H - 130, W, 130);
   }
 
   // ---------- night extra: a few far lanterns, rising very slowly ----------
@@ -681,7 +709,7 @@
     rise: true,                                        // the intro floats the lanterns up one by one
     // what sky.js leaves out for this theme: its flame, the hub threads, the string, the mark rings
     flame: false, threads: false, string: false, marks: false, ownBurst: true, shadow: false,
-    game: false,                                  // Orbit Sling plays on the neutral universe backdrop
+    veil,
     background(ctx, W, H, t) { background(ctx, W, H, t, NK.sky.motion); },
     planet(ctx, p, t) {
       const lit = p.lit;
@@ -691,7 +719,7 @@
     },
     bob(ctx, x, y) { bob(ctx, x, y); }
   };
-  NK.woodblock = { active };
+  NK.woodblock = { active, lantern: lanternAt, glow: glowAt, night };
   NK.theme.register({
     name: "woodblock", desc: "sky lanterns, day and night", renderer,
     get swatch() { return INKSWATCH(); }, get ground() { return P().sky[0]; }, get palette() { return palette(); }, get figure() { return figure(); }

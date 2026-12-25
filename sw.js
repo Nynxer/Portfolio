@@ -6,12 +6,12 @@
    A new worker waits until every tab of the old one is closed: nothing changes mid-visit.
    ========================================================================== */
 "use strict";
-const VERSION = "2.0.5";                       // the same as every ?v= in index.html (tests/version.test.js)
+const VERSION = "2.1";                       // the same as every ?v= in index.html (tests/version.test.js)
 const PREFIX = "nk-portfolio-", CACHE = PREFIX + VERSION;   // the prefix: other projects share this origin on GitHub Pages
 const SHELL = [                              // relative to this file, so it works under any sub-path
   "css/fonts.css", "css/style.css", "css/themes.css", "css/theme-woodblock.css",
-  "js/theme.js", "js/theme-looks.js", "js/theme-woodblock.js", "js/data.js", "js/posts.js", "js/markdown.js", "js/sky.js", "js/sling-core.js",
-  "js/game.js", "js/terminal.js", "js/blog.js", "js/main.js",
+  "js/theme.js", "js/theme-looks.js", "js/theme-woodblock.js", "js/data.js", "js/posts.js", "js/markdown.js", "js/sky.js", "js/sling-core.js", "js/sling-wild.js", "js/sling-daily.js",
+  "js/sling-draw.js", "js/game.js", "js/terminal.js", "js/blog.js", "js/main.js",
   "js/figure.js", "js/photos.js",            // the dot photos: the page asks for them later, offline needs them now
   "manifest.webmanifest"
 ];

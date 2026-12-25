@@ -5,23 +5,27 @@
 (function () {
   "use strict";
   const D = NK.data, sky = NK.sky, term = NK.term;
-  // Orbit Sling (js/sling-core.js + js/game.js) is fetched the first time it is played; this stands in for it until then.
+  // Orbit Sling (js/sling-*.js + js/game.js) is fetched the first time it is played; this stands in for it until then.
   const V = (document.currentScript && new URL(document.currentScript.src).search) || "";
   const script = (src) => new Promise((ok, no) => {
     const s = document.createElement("script");
     s.src = src + V; s.onload = ok; s.onerror = () => { s.remove(); no(); };
     document.head.appendChild(s);
   });
-  let onExit = null, loading = null, starting = false;
+  let onExit = null, onMode = null, loading = null, starting = false;
+  const PARTS = ["js/sling-core.js", "js/sling-wild.js", "js/sling-daily.js", "js/sling-draw.js", "js/game.js"];
   const game = {
     active: () => starting || (!!NK.game && NK.game.active()),
     onKey: (e) => !!NK.game && NK.game.onKey(e),
     onExit: (f) => (onExit = f),
+    onMode: (f) => (onMode = f),
     start(how, opts) {
-      if (NK.game) return NK.game.start(how, opts);
+      // not before the look's own files are in, so the board never shows in another look first
+      if (NK.game) return NK.theme.settled(() => NK.game.start(how, opts));
+      if (starting) return;
       starting = true;
-      loading = loading || script("js/sling-core.js").then(() => script("js/game.js")).then(() => NK.game.onExit(onExit));
-      loading.then(() => { starting = false; NK.game.start(how, opts); },
+      loading = loading || PARTS.reduce((p, src) => p.then(() => script(src)), Promise.resolve()).then(() => { NK.game.onExit(onExit); NK.game.onMode(onMode); });
+      loading.then(() => NK.theme.settled(() => { starting = false; NK.game.start(how, opts); }),
         () => { starting = false; loading = null; setHash(""); term.setStatus("the game didn't load, try again"); });
     }
   };
@@ -201,11 +205,14 @@
   term.on("blog", (slug) => { term.close(); openBlog(slug); });
   blog.onRoute((r) => setHash(r));
   blog.onClose(() => { setBehind(false); setTimeout(syncHash, 0); sky.setMotion(store.get("nk.motion") !== "0" && !(reduced && !store.get("nk.motion"))); });
+  // "classic", "wild" or "daily" go straight in; anything else opens the chooser
+  const slingHash = (mode) => (mode ? "sling-" + mode : "sling");
   function startGame(how) {
-    const daily = how === "daily";
-    game.start(daily ? "terminal" : how, { daily });
-    setHash(daily ? "sling-daily" : "sling");
+    const mode = ["classic", "wild", "daily"].includes(how) ? how : null;
+    game.start(mode ? "terminal" : how, { mode });
+    setHash(slingHash(mode));
   }
+  game.onMode((mode) => setHash(slingHash(mode)));
   term.on("game", startGame);
   term.on("cwd", (cwd, w) => { setPH(); setHash(w ? w.id : ""); });
   term.on("close", () => { syncHash(); if (planetOpener && document.body.contains(planetOpener) && planetOpener.classList.contains("planet")) { planetOpener.focus({ preventScroll: true }); } planetOpener = null; });
@@ -318,7 +325,8 @@
       return true;
     }
     if (blog.isOpen()) blog.close();
-    if (h === "sling" || h === "sling-daily") { game.start("terminal", { daily: h === "sling-daily" }); return true; }
+    const sling = /^sling(?:-(classic|wild|daily))?$/.exec(h);
+    if (sling) { game.start("terminal", { mode: sling[1] || null }); return true; }
     const parts = h.split("/");
     const r = parts.length <= 2 && parts.every((x) => /^[\w.& -]{1,40}$/.test(x)) ? term.resolveLoose(parts.length === 2 ? `~/universe/${parts[0]}/${parts[1]}` : parts[0]) : null;
     if (r && r.kind === "project") { term.run(`cd ~/universe/${r.world.id} && cat ${r.project.id}`); setHash(r.world.id + "/" + r.project.id); return true; }

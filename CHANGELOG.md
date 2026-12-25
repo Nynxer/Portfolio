@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.1 (25 Dec 2026)
+Orbit Sling grew up a little.
+
+- `sling` (or snapping the pendulum) now asks first: Classic (one rule: gravity, the five levels as before) or Wild Orbits, ten new levels where every world has a mind of its own. `sling classic`, `sling wild` and `sling daily` skip the question
+- Wild Orbits: Automation keeps a schedule, AI & Robotics takes one step of gradient descent after each miss, 3D Printing builds a wall you can bounce off, Tinkering catches you and throws you on, Hackathons pulls in sprints
+- Both modes: the last three misses stay as faint trails, three optional sparks on every level, a moment of slow motion on a near miss
+- A level list, your progress kept, "show me a hint" after six misses and "skip" after ten. A miss costs nothing
+- Friday's daily level has one odd rule. The other days are the same levels as before, now with sparks. A quiet line counts days in a row
+- The game is painted in whichever look you are in, woodblock with its own sky lanterns. World names sit under the worlds, and each level fills as much of the screen as it can
+- Phones: drag anywhere to aim, held upright or sideways
+
+Honest limits
+- A screen reader is told what happens, but aiming still needs eyes
+- Checked in Chromium only, with emulated phones and tablets, not on real devices
+
 ## v2.0.5 (25 Dec 2026)
 - The worlds and their names drift smoothly again. In v2.0.3 they hopped from pixel to pixel, and their lit side turned in steps
 

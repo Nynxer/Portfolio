@@ -16,7 +16,8 @@ NK.sky = (function () {
   const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
-  const uni = $("#universe"), cv = $("#sky"), ctx = cv.getContext("2d", { alpha: false });
+  const uni = $("#universe"), cv = $("#sky");
+  let ctx = cv.getContext("2d", { alpha: false });     // (the game borrows it once to paint its still backdrop)
   const bobEl = $("#bob"), colonEl = $("#colon"), pivotEl = $("#pivot");
 
   const RGB = { cyan: [95, 243, 255], deep: [44, 138, 154], ice: [233, 251, 255], orange: [255, 138, 61], ember: [255, 178, 122] };
@@ -189,8 +190,9 @@ NK.sky = (function () {
     }
     p.dots = out;
   }
+  let lightAt = null;                           // Orbit Sling: the flame there is the one waiting in the sling
   // Where the light comes from: the flame hanging at rest (the logo's lamp while the pendulum is put away).
-  const flameHome = () => (pend.visible || mode !== "idle" ? { x: pivot.x, y: pivot.y + pend.L } : lamp);
+  const flameHome = () => (mode === "game" && lightAt ? lightAt : pend.visible || mode !== "idle" ? { x: pivot.x, y: pivot.y + pend.L } : lamp);
   // A world's own unit vector towards it. It turns in steps, so a swinging pendulum or a slow orbit never makes it shiver.
   function lightOn(p) {
     const f = flameHome(), a = p.fly ? Math.atan2(f.y - p.sy, f.x - p.sx) : Math.atan2(f.y - p.y, f.x - p.x);     // flying in: lit as where it will land
@@ -204,6 +206,7 @@ NK.sky = (function () {
   // Half the width and height of whatever sits inside the circle (the name; on tall layouts the symbol): the dots make room.
   const NONE = { w: 0, h: 0 };
   function room(p) {
+    if (mode === "game") return NONE;       // on the board the name is written under the world
     const key = [Math.round(p.R / 4), W, document.fonts ? document.fonts.status : ""].join();
     if (p.room && p.room.key === key) return p.room;
     const box = p.el.getBoundingClientRect(); if (!box.width) return NONE;
@@ -993,6 +996,21 @@ NK.sky = (function () {
     }
   }
 
+  // Behind the game's board the grid holds still: it is painted once and stamped each frame, and only the cells the
+  // comet has warmed are painted over it.
+  let still2 = null, stilling = false;
+  function stillGrid() {
+    if (!still2 || still2.base !== baseCache || still2.look !== look) {
+      const [art, g] = sheet(W, H), screen = ctx, warm = heat;
+      ctx = g; heat = new Float32Array(warm.length); stilling = true;
+      drawGrid();
+      ctx = screen; heat = warm; stilling = false;
+      still2 = { art, base: baseCache, look };
+    }
+    ctx.drawImage(still2.art, 0, 0, W, H);
+    for (let k = 0; k < heat.length; k++) if (heat[k] >= 0.05) paths[Math.min(9, (heat[k] * 10) | 0)].push(gx0 + (k % cols) * cell, gy0 + ((k / cols) | 0) * cell);
+    flush();
+  }
   function drawGrid() {
     if (R3 && R3.background) {
       R3.background(ctx, W, H, t, env());
@@ -1000,6 +1018,7 @@ NK.sky = (function () {
       flush();
       return;
     }
+    if (mode === "game" && !stilling && !holes.length && !rings.length) return stillGrid();
     ctx.drawImage(baseCache, 0, 0, W, H);
     for (const p of paths) p.length = 0;
     // holes: the inside refills from the edge inward; a dark disc hides the dim base dots meanwhile
@@ -1408,6 +1427,7 @@ NK.sky = (function () {
   }
 
   function update(dt) {
+    if (mode === "game" && NK.game) NK.game.tick(dt);       // before the worlds move: the game places them
     pendStep(dt);
     stepHeat(dt);
     const want = hover >= 0 ? hover : pinned;
@@ -1476,12 +1496,13 @@ NK.sky = (function () {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawGrid();
     drawShadows();
+    if (mode === "game" && R3 && R3.veil) R3.veil(ctx, W, H);    // the look quietens its backdrop behind the board
     if (mode !== "game") { drawFuse(); if (introStyle === "classic") { if (!tall()) drawConstellation(); } else { drawCuts(); drawWeb(); } }
     planets.forEach(drawPlanet);
     if (mode !== "game") planets.forEach(drawMarks);
     drawDarts();
     drawPendulum();
-    if (mode === "game" && NK.game) NK.game.draw(P === BASE ? ctx : gameCtx(), dt);
+    if (mode === "game" && NK.game) NK.game.draw(ctx);
     drawSparks(dt);
     // sync DOM hit-targets
     planets.forEach((p) => {
@@ -1499,24 +1520,32 @@ NK.sky = (function () {
 
   // ---------- theme ----------
   const env = () => ({ cell, gx0, gy0, dpr, P: Object.assign({}, P, { cyan: RGB.cyan, orange: RGB.orange }), light: lightOn, room, symbol, symSize });
-  // js/game.js paints with fixed colours; under another theme they are translated on the way to the canvas.
-  let proxy = null;
-  const GAME = { "255,138,61": "orange", "255,178,122": "ember", "95,243,255": "cyan", "233,251,255": "ice" };
-  function gameCtx() {
-    return proxy || (proxy = new Proxy(ctx, {
-      get: (o, k) => (typeof o[k] === "function" ? o[k].bind(o) : o[k]),
-      set: (o, k, v) => {
-        const m = k === "fillStyle" && /^rgba\((\d+,\d+,\d+),([\d.]+)\)$/.exec(v);
-        o[k] = m && GAME[m[1]] ? (P.flat && +m[2] < 0.2 ? "transparent" : rgba(RGB[GAME[m[1]]], +m[2])) : v;   // flat: a faint halo would hide what is under it
-        return true;
-      }
-    }));
+  // ---------- for the game: paint in the current look's own language ----------
+  // A colour by role (cyan, deep, ice, orange, ember, spice, glow), a batch of dots in the look's own dot shape,
+  // and one world as the look draws it, onto any canvas.
+  const ink = (role, a) => rgba(RGB[role], a);
+  const gameDots = (c2, xy, role, a, size) => dots(c2, xy, RGB[role], a, size);
+  const specimens = new Map();
+  function paintWorld(c2, i, x, y, R) {
+    const w = D.worlds[i];
+    if (R3 && R3.planet) {
+      R3.planet(c2, { w, i, x, y, R, dy: 0, scale: 1, born: true, lit: 0, dim: 0, form: 1, phase: 0, el: { style: { setProperty() {} }, querySelector: () => null, getBoundingClientRect: () => ({ width: 0 }) } }, 0, env());
+      c2.globalAlpha = 1;
+      return;
+    }
+    const key = i + "|" + Math.round(R), f = flameHome();
+    let p = specimens.get(key);
+    if (!p) { p = { w, R: Math.round(R), x: f.x + 80, y: f.y + 100, el: { style: { setProperty() {} } } }; if (specimens.size > 40) specimens.clear(); specimens.set(key, p); }
+    else { p.x = f.x + 80; p.y = f.y + 100; }              // lit from up and to the left
+    const a = artOf(p), s = a.size * R / a.R;
+    c2.fillStyle = w.color === "orange" ? P.hot : P.fill;
+    c2.beginPath(); c2.arc(x, y, R, 0, TAU); c2.fill();
+    c2.drawImage(a.rest, x - s / 2, y - s / 2, s, s); c2.drawImage(a.breath, x - s / 2, y - s / 2, s, s);
   }
-  const sitsOut = (th) => mode === "game" && !!th.renderer && th.renderer.game === false;
   function applyTheme(th) {
-    const own = !sitsOut(th), palette = own && th.palette;
-    P = palette ? Object.assign({}, BASE, palette) : BASE;
-    R3 = (own && th.renderer) || null;
+    P = th.palette ? Object.assign({}, BASE, th.palette) : BASE;
+    R3 = th.renderer || null;
+    specimens.clear();
     ["cyan", "deep", "ice", "orange", "ember", "glow"].forEach((n) => RGB[n].splice(0, 3, ...P[n]));
     RGB.spice.splice(0, 3, ...(P.spice || accentRGB));
     glowTrail.length = 0; look++; douse();
@@ -1570,12 +1599,9 @@ NK.sky = (function () {
     init, layout, kick, on: (e, f) => ((listeners[e] = listeners[e] || []).push(f)),
     startIntro, skipIntro: () => { if (mode === "intro") finishIntro(true); }, readMs,
     get mode() { return mode; },
-    set mode(m) {
-      mode = m;
-      const th = NK.theme && NK.theme.def();
-      if (th && th.renderer && th.renderer.game === false) applyTheme(th);
-      kick();
-    },
+    set mode(m) { mode = m; kick(); },
+    ink, dots: gameDots, paintWorld, lightFrom(x, y) { lightAt = { x, y }; },
+    get flat() { return !!P.flat; }, get ground() { return P.void; },
     get motion() { return motion; },
     setMotion(on) { motion = !!on; kick(); },
     setFire(f) { fire = f; },

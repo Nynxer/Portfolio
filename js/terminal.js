@@ -18,7 +18,7 @@ NK.term = (function () {
   // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
   const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
   const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
-  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.5"
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.1"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;
@@ -473,7 +473,8 @@ NK.term = (function () {
   def("sling play game", "", (a) => {
     close();
     if (NK.sky.mode !== "idle") return;
-    hooks.game && hooks.game(String(a[0]).toLowerCase() === "daily" ? "daily" : "terminal");
+    const mode = String(a[0]).toLowerCase();
+    hooks.game && hooks.game(["classic", "wild", "daily"].includes(mode) ? mode : "terminal");
   }, { hidden: true });
   def("hello hi hey", "", () => print(`hey, I'm Nikhil. Type ${R("help")} or click a planet.`), { hidden: true });
   def("rm rmdir mv", "", () => text("rm: permission denied — the universe is read-only.", "err"), { hidden: true });
@@ -664,7 +665,7 @@ NK.term = (function () {
     if (cmd && cmd.name === "replay") pool = ["carve", "classic"];
     if (cmd && cmd.name === "theme") pool = NK.theme.list().map((t) => t.name);
     if (cmd && cmd.complete === "skill") pool = D.skills;
-    if (cmd && cmd.name === "sling") pool = ["daily"];
+    if (cmd && cmd.name === "sling") pool = ["classic", "wild", "daily"];
     if (cmd && cmd.name === "help") pool = Object.keys(C).filter((k) => !C[k].hidden && !C[k].alias);
     return [...new Set(pool)].filter((p) => p.toLowerCase().startsWith(cur.toLowerCase())).map((p) => head + p);
   }

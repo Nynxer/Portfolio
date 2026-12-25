@@ -56,7 +56,7 @@
 @media (min-width:761px) and (min-aspect-ratio:10/11){
   :root[data-theme=epaper] .top::before{right:auto;width:min(calc(var(--hero-x) + 720px),56vw)}
 }
-:root[data-theme=epaper] body:not(.intro) .hero .prompt,:root[data-theme=epaper] .ln.old,:root[data-theme=epaper] .gaming:not(.done) .planet .lbl{opacity:1}
+:root[data-theme=epaper] body:not(.intro) .hero .prompt,:root[data-theme=epaper] .ln.old{opacity:1}
 :root[data-theme=epaper] .ln.old,:root[data-theme=epaper] .ln.old *{color:#4E4D49}
 :root[data-theme=epaper] .ln.old.peek{color:var(--text-2)}
 :root[data-theme=epaper] .headline .dm,:root[data-theme=epaper] .o-display{-webkit-mask-image:radial-gradient(circle,#000 70%,transparent 74%);mask-image:radial-gradient(circle,#000 70%,transparent 74%)}

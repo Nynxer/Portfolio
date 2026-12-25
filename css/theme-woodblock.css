@@ -1,110 +1,110 @@
 /* ==========================================================================
    WOODBLOCK theme. Everything is scoped to <html data-theme="woodblock">;
-   without it this file does nothing. The game keeps the original colours.
+   without it this file does nothing. Orbit Sling is printed in the same colours.
    ========================================================================== */
-/* the blog and the game HUD stay as they are */
+/* the blog stays as it is */
 :root[data-theme=woodblock] .vault{color-scheme:dark;--void:#04060A;--panel:#060B10;--cyan:#5FF3FF;--cyan-deep:#2C8A9A;--ice:#E9FBFF;--white:#FFF;--orange:#FF8A3D;--ember:#FFB27A;--amber:#FFD27A;--text-2:#C3D3D8;--text-3:#8FA9B0;--text-4:#6F8F97;--line:rgba(143,169,176,.14);--line-2:rgba(233,251,255,.2)}
 
-[data-theme=woodblock]:not(.gaming) ::selection{background:rgba(200,55,31,.28);color:var(--white)}
-[data-theme=woodblock]:not(.gaming) a:hover,[data-theme=woodblock]:not(.gaming) .nav-link:hover,[data-theme=woodblock]:not(.gaming) #nav-resume:hover{color:var(--spice)}
-[data-theme=woodblock]:not(.gaming) :focus-visible{outline-color:var(--cur)}
-[data-theme=woodblock]:not(.gaming) .skip{background:var(--white);color:var(--void)}
+[data-theme=woodblock][data-theme] ::selection{background:rgba(200,55,31,.28);color:var(--white)}
+[data-theme=woodblock][data-theme] a:hover,[data-theme=woodblock][data-theme] .nav-link:hover,[data-theme=woodblock][data-theme] #nav-resume:hover{color:var(--spice)}
+[data-theme=woodblock][data-theme] :focus-visible{outline-color:var(--cur)}
+[data-theme=woodblock][data-theme] .skip{background:var(--white);color:var(--void)}
 
 /* the headline: ink, pressed from a carved block */
-[data-theme=woodblock]:not(.gaming) .headline{filter:none}
-[data-theme=woodblock]:not(.gaming) .headline .dm,[data-theme=woodblock]:not(.gaming) .o-display{font-weight:700;-webkit-mask:none;mask:none}
-[data-theme=woodblock]:not(.gaming) .colon i{background:var(--cur);box-shadow:none;border-radius:1px}
-[data-theme=woodblock]:not(.gaming) .pin{fill:var(--orange);filter:none}
-[data-theme=woodblock]:not(.gaming) .caret,[data-theme=woodblock]:not(.gaming) .term-cur,[data-theme=woodblock]:not(.gaming) .tcur{filter:none;background-image:repeating-linear-gradient(to bottom,var(--cur) 0,var(--cur) var(--cd,3px),transparent var(--cd,3px),transparent var(--cp,4.5px))}
+[data-theme=woodblock][data-theme] .headline{filter:none}
+[data-theme=woodblock][data-theme] .headline .dm,[data-theme=woodblock][data-theme] .o-display{font-weight:700;-webkit-mask:none;mask:none}
+[data-theme=woodblock][data-theme] .colon i{background:var(--cur);box-shadow:none;border-radius:1px}
+[data-theme=woodblock][data-theme] .pin{fill:var(--orange);filter:none}
+[data-theme=woodblock][data-theme] .caret,[data-theme=woodblock][data-theme] .term-cur,[data-theme=woodblock][data-theme] .tcur{filter:none;background-image:repeating-linear-gradient(to bottom,var(--cur) 0,var(--cur) var(--cd,3px),transparent var(--cd,3px),transparent var(--cp,4.5px))}
 
 /* header: the logo is a small red seal */
-[data-theme=woodblock]:not(.gaming) .logo{width:40px;height:40px;padding:0;justify-content:center;align-items:center;border-radius:0;background:#b4321a;color:#fbf2df;font-size:25px;letter-spacing:0;
+[data-theme=woodblock][data-theme] .logo{width:40px;height:40px;padding:0;justify-content:center;align-items:center;border-radius:0;background:#b4321a;color:#fbf2df;font-size:25px;letter-spacing:0;
   clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 6px) 0,calc(100% - 6px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 5px,100% 5px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,5px 100%,5px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 7px),0 calc(100% - 7px));
   box-shadow:inset 0 0 0 3px #b4321a,inset 0 0 0 4px rgba(251,242,223,.55)}
-[data-theme=woodblock]:not(.gaming) .logo-n,[data-theme=woodblock]:not(.gaming) .logo-i,[data-theme=woodblock]:not(.gaming) .logo.lit .logo-i,[data-theme=woodblock]:not(.gaming) .logo:hover .logo-n{color:#fbf2df;text-shadow:.4px 0 currentColor}
-[data-theme=woodblock]:not(.gaming) .logo-lamp{display:none}
-[data-theme=woodblock]:not(.gaming) .logo:focus-visible{clip-path:none}
-[data-theme=woodblock]:not(.gaming) .icon-btn{color:var(--text-3)}
-[data-theme=woodblock]:not(.gaming) .icon-btn:hover{color:var(--spice);background:var(--wash)}
-[data-theme=woodblock]:not(.gaming) #nav-resume{color:var(--cyan)}
-[data-theme=woodblock]:not(.gaming) .pill,[data-theme=woodblock]:not(.gaming) .pill.ghost{border-color:var(--line-2);color:var(--text-2)}
-[data-theme=woodblock]:not(.gaming) .pill:hover{border-color:var(--spice);color:var(--spice);background:var(--wash)}
-[data-theme=woodblock]:not(.gaming) .pill[aria-pressed=true]{color:var(--spice);border-color:var(--spice)}
-[data-theme=woodblock]:not(.gaming) .top::before{background:var(--head,var(--paper));-webkit-mask:linear-gradient(to bottom,#000 55%,transparent);mask:linear-gradient(to bottom,#000 55%,transparent)}
+[data-theme=woodblock][data-theme] .logo-n,[data-theme=woodblock][data-theme] .logo-i,[data-theme=woodblock][data-theme] .logo.lit .logo-i,[data-theme=woodblock][data-theme] .logo:hover .logo-n{color:#fbf2df;text-shadow:.4px 0 currentColor}
+[data-theme=woodblock][data-theme] .logo-lamp{display:none}
+[data-theme=woodblock][data-theme] .logo:focus-visible{clip-path:none}
+[data-theme=woodblock][data-theme] .icon-btn{color:var(--text-3)}
+[data-theme=woodblock][data-theme] .icon-btn:hover{color:var(--spice);background:var(--wash)}
+[data-theme=woodblock][data-theme] #nav-resume{color:var(--cyan)}
+[data-theme=woodblock][data-theme] .pill,[data-theme=woodblock][data-theme] .pill.ghost{border-color:var(--line-2);color:var(--text-2)}
+[data-theme=woodblock][data-theme] .pill:hover{border-color:var(--spice);color:var(--spice);background:var(--wash)}
+[data-theme=woodblock][data-theme] .pill[aria-pressed=true]{color:var(--spice);border-color:var(--spice)}
+[data-theme=woodblock][data-theme] .top::before{background:var(--head,var(--paper));-webkit-mask:linear-gradient(to bottom,#000 55%,transparent);mask:linear-gradient(to bottom,#000 55%,transparent)}
 
 /* terminal: no panel. The land withdraws (theme js) and the text itself fades, so only sky is ever behind it. */
 /* (Only where the prompt is part of the column. Held upright it is a fixed bar, and a mask on the column cut it off.) */
 @media (min-width:761px) and (min-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .session{-webkit-mask-image:linear-gradient(to bottom,transparent var(--top,-60px),#000 calc(var(--top,-60px) + 36px));mask-image:linear-gradient(to bottom,transparent var(--top,-60px),#000 calc(var(--top,-60px) + 36px))}
+  [data-theme=woodblock][data-theme] .session{-webkit-mask-image:linear-gradient(to bottom,transparent var(--top,-60px),#000 calc(var(--top,-60px) + 36px));mask-image:linear-gradient(to bottom,transparent var(--top,-60px),#000 calc(var(--top,-60px) + 36px))}
 }
 @media (min-width:761px) and (min-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .term-out:not(:empty){-webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--cut,99999px) - var(--ramp,16px)),transparent var(--cut,99999px));mask-image:linear-gradient(to bottom,#000 calc(var(--cut,99999px) - var(--ramp,16px)),transparent var(--cut,99999px))}
-  [data-theme=woodblock]:not(.gaming) .term-dock::before,[data-theme=woodblock]:not(.gaming) .top::before{display:none}
+  [data-theme=woodblock][data-theme] .term-out:not(:empty){-webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--cut,99999px) - var(--ramp,16px)),transparent var(--cut,99999px));mask-image:linear-gradient(to bottom,#000 calc(var(--cut,99999px) - var(--ramp,16px)),transparent var(--cut,99999px))}
+  [data-theme=woodblock][data-theme] .term-dock::before,[data-theme=woodblock][data-theme] .top::before{display:none}
   /* back at the top with the log still there: the prompt rides above the water */
-  [data-theme=woodblock]:not(.gaming) body:not(.scrolled) .term-out:not(:empty)~.term-dock{bottom:68px}
+  [data-theme=woodblock][data-theme] body:not(.scrolled) .term-out:not(:empty)~.term-dock{bottom:68px}
 }
-[data-theme=woodblock]:not(.gaming) .chip{background:var(--paper-9);color:var(--text-2);border-color:transparent}
-[data-theme=woodblock]:not(.gaming) .chip.hl{color:var(--cyan);border-color:var(--line-2)}
-[data-theme=woodblock]:not(.gaming) .chip:hover{color:var(--spice)}
-[data-theme=woodblock]:not(.gaming) .term-run:hover{color:var(--spice);background:var(--wash)}
-[data-theme=woodblock]:not(.gaming) .run{text-decoration-color:var(--line-2)}
-[data-theme=woodblock]:not(.gaming) .run:hover,[data-theme=woodblock]:not(.gaming) .o-list .t .run:hover,[data-theme=woodblock]:not(.gaming) .o-rows .run:hover{color:var(--spice);text-decoration-color:var(--spice)}
-[data-theme=woodblock]:not(.gaming) .ln.old{opacity:.55}
-[data-theme=woodblock]:not(.gaming) .ln.old.peek{opacity:1}
+[data-theme=woodblock][data-theme] .chip{background:var(--paper-9);color:var(--text-2);border-color:transparent}
+[data-theme=woodblock][data-theme] .chip.hl{color:var(--cyan);border-color:var(--line-2)}
+[data-theme=woodblock][data-theme] .chip:hover{color:var(--spice)}
+[data-theme=woodblock][data-theme] .term-run:hover{color:var(--spice);background:var(--wash)}
+[data-theme=woodblock][data-theme] .run{text-decoration-color:var(--line-2)}
+[data-theme=woodblock][data-theme] .run:hover,[data-theme=woodblock][data-theme] .o-list .t .run:hover,[data-theme=woodblock][data-theme] .o-rows .run:hover{color:var(--spice);text-decoration-color:var(--spice)}
+[data-theme=woodblock][data-theme] .ln.old{opacity:.55}
+[data-theme=woodblock][data-theme] .ln.old.peek{opacity:1}
 
 /* sky lanterns: the name is brushed on the lit paper, in ink, day and night */
-[data-theme=woodblock]:not(.gaming) .planet .name{color:#1c1409;text-shadow:none;transition:color .15s;font-size:12px}   /* one size, small enough for the narrowest lantern */
-[data-theme=woodblock]:not(.gaming) .planet.lit .lbl{opacity:1}
-[data-theme=woodblock]:not(.gaming) .planet:focus-visible .ring{box-shadow:0 0 0 2px var(--void),0 0 0 4px var(--cur)}
+[data-theme=woodblock][data-theme] .planet .name{color:#1c1409;text-shadow:none;transition:color .15s;font-size:12px}   /* one size, small enough for the narrowest lantern */
+[data-theme=woodblock][data-theme] .planet.lit .lbl{opacity:1}
+[data-theme=woodblock][data-theme] .planet:focus-visible .ring{box-shadow:0 0 0 2px var(--void),0 0 0 4px var(--cur)}
 @media (min-width:761px) and (min-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .planet.lit .name{color:#1c1409}
+  [data-theme=woodblock][data-theme] .planet.lit .name{color:#1c1409}
 }
 /* phones: the symbol sits on the lantern, the name on the paper under it */
 @media (max-width:760px),(max-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .planet .gl,[data-theme=woodblock]:not(.gaming) .planet.hot .gl{color:#1c1409}
-  [data-theme=woodblock]:not(.gaming) .planet.lit .gl{opacity:1;color:#1c1409}
-  [data-theme=woodblock]:not(.gaming) .planet.gone .gl,[data-theme=woodblock]:not(.gaming) .planet.forming .gl{opacity:0}
-  [data-theme=woodblock]:not(.gaming) .planet .name{color:var(--white)}
-  [data-theme=woodblock]:not(.gaming) .planet .lbl{padding-top:8px}
+  [data-theme=woodblock][data-theme] .planet .gl,[data-theme=woodblock][data-theme] .planet.hot .gl{color:#1c1409}
+  [data-theme=woodblock][data-theme] .planet.lit .gl{opacity:1;color:#1c1409}
+  [data-theme=woodblock][data-theme] .planet.gone .gl,[data-theme=woodblock][data-theme] .planet.forming .gl{opacity:0}
+  [data-theme=woodblock][data-theme] .planet .name{color:var(--white)}
+  [data-theme=woodblock][data-theme] .planet .lbl{padding-top:8px}
   /* a small paper title slip, so the name reads over hills and water */
-  [data-theme=woodblock]:not(.gaming) .planet .name{background:var(--paper);padding:2px 6px;border-radius:2px;text-align:center}
+  [data-theme=woodblock][data-theme] .planet .name{background:var(--paper);padding:2px 6px;border-radius:2px;text-align:center}
 }
 /* short windows: smaller lanterns, smaller names */
 @media (max-height:500px) and (min-width:761px){
-  [data-theme=woodblock]:not(.gaming) .planet .name{font-size:12px}
+  [data-theme=woodblock][data-theme] .planet .name{font-size:12px}
 }
 
 /* ==========================================================================
    On top of the theme system and the phone-first home (appended when ported).
    This file loads after themes.css, so ties go to woodblock.
    ========================================================================== */
-:root[data-theme=woodblock]:not(.gaming){--void-rgb:239,230,210;--tint:34,69,107;--warm:151,36,14;--light:28,28,26}
-:root[data-theme=woodblock][data-wood=night]:not(.gaming){--void-rgb:20,31,56;--tint:180,208,234;--warm:255,154,124;--light:241,231,211}
-[data-theme=woodblock]:not(.gaming) body{text-shadow:none}
-[data-theme=woodblock]:not(.gaming) .run.quiet{text-decoration-color:transparent}
-[data-theme=woodblock]:not(.gaming) .run.quiet:is(:hover,:focus-visible){text-decoration-color:var(--spice)}
-[data-theme=woodblock]:not(.gaming) .spice{color:var(--spice)}
+:root[data-theme=woodblock][data-theme]{--void-rgb:239,230,210;--tint:34,69,107;--warm:151,36,14;--light:28,28,26}
+:root[data-theme=woodblock][data-wood=night][data-theme]{--void-rgb:20,31,56;--tint:180,208,234;--warm:255,154,124;--light:241,231,211}
+[data-theme=woodblock][data-theme] body{text-shadow:none}
+[data-theme=woodblock][data-theme] .run.quiet{text-decoration-color:transparent}
+[data-theme=woodblock][data-theme] .run.quiet:is(:hover,:focus-visible){text-decoration-color:var(--spice)}
+[data-theme=woodblock][data-theme] .spice{color:var(--spice)}
 /* grep: a lantern that has cooled takes the page's own text colour for its name */
-[data-theme=woodblock]:not(.gaming) .planet.dimmed .lbl{opacity:1}
-[data-theme=woodblock]:not(.gaming) .planet.dimmed .name,[data-theme=woodblock]:not(.gaming) .planet.dimmed .gl{color:var(--white)}
+[data-theme=woodblock][data-theme] .planet.dimmed .lbl{opacity:1}
+[data-theme=woodblock][data-theme] .planet.dimmed .name,[data-theme=woodblock][data-theme] .planet.dimmed .gl{color:var(--white)}
 @media (max-width:760px){
   /* one row sitting on the scene: the water dissolves into paper behind it, no edge and no boxes */
-  [data-theme=woodblock]:not(.gaming) .term-dock{background:linear-gradient(to bottom,rgba(var(--void-rgb),0),var(--void) 28px);border:0}
-  [data-theme=woodblock]:not(.gaming) .chip{background:none}
-  [data-theme=woodblock]:not(.gaming) .term-open{background:none}
+  [data-theme=woodblock][data-theme] .term-dock{background:linear-gradient(to bottom,rgba(var(--void-rgb),0),var(--void) 28px);border:0}
+  [data-theme=woodblock][data-theme] .chip{background:none}
+  [data-theme=woodblock][data-theme] .term-open{background:none}
 }
 @media (max-width:760px),(max-aspect-ratio:10/11){
   /* no paper slips: a thin edge of paper round the letters carries the name over hills and water */
-  [data-theme=woodblock]:not(.gaming) .planet .name{background:none;padding:0;paint-order:stroke fill;-webkit-text-stroke:4px var(--paper)}
-  [data-theme=woodblock]:not(.gaming) .planet .lbl{padding-top:6px}
+  [data-theme=woodblock][data-theme] .planet .name{background:none;padding:0;paint-order:stroke fill;-webkit-text-stroke:4px var(--paper)}
+  [data-theme=woodblock][data-theme] .planet .lbl{padding-top:6px}
 }
 
 /* tablets held upright: room for "AI & Robotics" on one line under its lantern */
 @media (min-width:761px) and (max-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .planet .lbl{max-width:calc(var(--d,112px) + 40px)}
+  [data-theme=woodblock][data-theme] .planet .lbl{max-width:calc(var(--d,112px) + 40px)}
 }
 
 /* tablets held upright: the log starts on plain paper below the hills and water, as on phones */
 @media (min-width:761px) and (max-aspect-ratio:10/11){
-  [data-theme=woodblock]:not(.gaming) .screen{margin-bottom:var(--scene-extra,0px)}
+  [data-theme=woodblock][data-theme] .screen{margin-bottom:var(--scene-extra,0px)}
 }
