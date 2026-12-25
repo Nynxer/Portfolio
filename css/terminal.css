@@ -1,0 +1,163 @@
+/* TERMINAL — the prompt, the log and everything a command can print, the tour's caption, and photos as dots. Needs base.css. */
+
+/* ---------- terminal ----------
+   Not a window: the log and the prompt continue straight after ./hello. The prompt follows the output
+   and sticks to the bottom of the screen once the output is taller than it (position:sticky). */
+.term{position:relative;display:flex;flex-direction:column;pointer-events:auto;color:var(--text-2);transition:opacity .6s var(--ease-out)}
+.term-bar{display:none}
+.term-out{font-size:14px;line-height:1.7;padding-right:8px}
+.term-out:empty{display:none}
+.term-out:not(:empty){padding-bottom:16px}
+.term-dock{position:sticky;bottom:0;padding:4px 0 calc(env(safe-area-inset-bottom) + 20px)}
+.term-dock::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--hero-x));right:-40px;top:-28px;bottom:0;background:linear-gradient(to bottom,rgba(4,6,10,0),var(--void) 32px);opacity:0;transition:opacity .25s;pointer-events:none}
+.term-dock.stuck::before{opacity:1}          /* only while the prompt is pinned over output (js/site/main.js) */
+.term-end{display:block;height:1px}
+.term-status{margin:16px 0 0;text-align:left;font-size:12px;line-height:22px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px}   /* one fixed height, so swapping its content moves nothing */
+/* Zen: at rest the slot says what I'm looking for; the keyboard tips take over once you type or scroll into the log */
+.term-status.idle{overflow:visible}
+.st-rest{display:none;font-size:14px;color:var(--text-3)}
+body:not(.scrolled) .term:not(.typing) .term-status .st-rest{display:inline}
+body:not(.scrolled) .term:not(.typing) .term-status .st-tips{display:none}
+.term-status .kbd{font-size:12px;padding:2px 4px;margin:0 4px 0 0}
+.term-status .kbd:not(:first-child){margin-left:10px}
+.term-status b{color:var(--text-2);font-weight:700;margin-right:10px}
+.term-status .k{color:var(--cyan)}
+.term-status .hot-t{color:var(--ember)}
+body.staged .term-status{display:block!important;font-size:13px}
+.term-form{display:flex;align-items:center;gap:10px;height:40px;padding:0;border:0;background:none;container-type:inline-size}
+/* A narrow prompt gives its width to the typing area: first the user name goes, then the middle of the path (~/automation$). */
+@container (max-width:600px){.term-ps .p-user,.term-ps .p-user+.p-dim{display:none}}
+@container (max-width:440px){.term-ps .p-mid{display:none}}
+.term-ps{white-space:nowrap;font-size:14px;color:var(--text-4);flex:none;display:flex}
+.term-ps .c-path,.ln.cmd .c-path{color:var(--cyan)}
+.term-ps .c-path{font-weight:400}
+/* One thin bar cursor everywhere: it stays visible while typing and follows the caret (js/terminal/completion.js). */
+.term-cur{position:absolute;left:0;top:50%;width:3px;height:18px;margin-top:-9px;pointer-events:none;animation:cur 1.15s linear infinite}
+#term-input:disabled+.term-cur{display:none}
+#term-input:placeholder-shown{text-indent:12px}
+.term-field{position:relative;flex:1;min-width:0}
+#term-input,.term-ghost{font:400 14px/1.4 var(--mono);padding:6px 0}
+#term-input{width:100%;background:transparent;border:0;outline:0;color:var(--white);caret-color:transparent}
+#term-input::placeholder{color:var(--text-4);opacity:1}
+.term-ghost{position:absolute;left:0;top:0;color:var(--text-4);pointer-events:none;white-space:pre;overflow:hidden;max-width:100%}
+.term-ghost .typed{color:transparent}
+.term-run{flex:none;width:36px;height:36px;border-radius:50%;color:var(--text-3);font-size:15px;transition:color .12s,background .12s;display:none}
+@media (pointer:coarse){.term-run{display:block}}
+.term-run:hover{color:var(--white);background:rgba(233,251,255,.08)}
+.chips{display:none;gap:8px;overflow-x:auto;padding:8px 2px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+@media (pointer:coarse){.chips{display:flex}}
+.chip{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;font-size:12px;color:var(--text-2);background:rgba(6,11,16,.85);white-space:nowrap}
+.chip:not(.hl){border-color:transparent}                         /* zen: one outlined chip, the rest are plain */
+.chip.hl{color:var(--cyan);border-color:rgba(95,243,255,.4)}
+.chip:hover{color:var(--white)}
+/* output */
+.ln{margin:0;white-space:pre-wrap;word-break:break-word}
+.ln+.ln{margin-top:8px}
+.ln.cmd{margin-top:32px;color:var(--white);font-weight:700}
+.ln.old{opacity:.32;transition:opacity .25s var(--ease-out)}
+.ln.old.peek{opacity:1}
+.ln.cmd:first-child{margin-top:0}
+.ln.cmd .c-path{color:var(--cyan-deep);font-weight:400}
+.ln.err{color:var(--ember)}
+.ln.ok{color:var(--amber)}
+.dim{color:var(--text-4)}
+.w{color:var(--white);font-weight:700}
+.hl{color:var(--cyan)}
+.am{color:var(--amber)}
+.run{font:inherit;color:var(--cyan);border-radius:4px;padding:0 2px;margin:0 -2px;text-decoration:underline;text-decoration-color:rgba(95,243,255,.3);text-underline-offset:4px;transition:color .12s}
+.run:hover{color:var(--spice);text-decoration-color:var(--spice)}
+.spice{color:var(--spice);font-weight:700}
+.o-title{margin:2px 0 0;font:500 20px/1.3 var(--name);color:var(--white)}
+.o-kicker{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4)}
+.o-body{margin:8px 0 0;color:var(--text-2);max-width:62ch}
+.o-list{list-style:none;margin:16px 0 8px;padding:0}
+.o-list li{padding:12px 0;border-top:1px solid var(--line)}
+.o-list li:first-child{border-top:0;padding-top:4px}
+.o-list .t{display:flex;gap:16px;align-items:baseline}
+.o-list.xp .t{flex-wrap:wrap;row-gap:0}                       /* a long title keeps its line; the employer goes under it */
+.o-list .n{color:var(--text-4);font-size:12px;min-width:2ch}
+.o-list .t .run{font-family:var(--name);font-weight:500;color:var(--white);text-decoration:none}
+.o-list .t .run:hover{color:var(--spice)}
+.o-list .s{margin:2px 0 0 calc(2ch + 16px);color:var(--text-3)}
+.o-list .g{margin:2px 0 0 calc(2ch + 16px);font-size:12px;color:var(--cyan-deep)}
+.o-hl{list-style:none;margin:12px 0 0;padding:0}
+.o-hl li{position:relative;padding-left:22px;margin:6px 0;color:var(--text-2)}
+.o-hl li::before{content:"▸";position:absolute;left:0;color:var(--spice)}
+.o-hl b{color:var(--white)}
+.o-actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 22px}
+.o-display{margin:6px 0 4px;font-size:clamp(34px,4vw,52px);line-height:1.05;font-family:var(--name);font-weight:500;letter-spacing:-.01em;color:var(--ice);-webkit-mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px;mask:radial-gradient(circle,#000 58%,rgba(0,0,0,.5) 64%,transparent 72%) 0 0/3px 3px}
+.o-kicker.hl{color:var(--cyan)}
+.o-rows{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.o-rows li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
+.o-rows .n{color:var(--text-4);font-size:12px}
+.o-rows .run{font-family:var(--name);font-weight:500;color:var(--white);text-decoration:none}
+.o-rows .run:hover{color:var(--spice)}
+.o-rows p{margin:4px 0 0;color:var(--text-3);font-size:13px;line-height:1.6}
+.o-rows .g{font-size:12px;letter-spacing:.08em;color:var(--cyan);text-align:right;max-width:200px}
+.tcur{display:inline-block;width:3px;height:18px;margin-left:5px;vertical-align:-4px}
+.fadein{animation:fin .22s var(--ease-out) both}
+@keyframes fin{from{opacity:0;transform:translateY(4px)}}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:4px 0}
+.kv dt{color:var(--text-4)} .kv dd{margin:0}
+.help-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 24px;margin:2px 0 16px}
+.help-grid .d{color:var(--text-3)}
+
+/* ---------- figures: photos as dots (js/figure/) ---------- */
+.dotfig{display:block;margin:40px 0;cursor:zoom-in}
+@media (max-width:760px){.dotfig{margin:28px 0}}
+.dotfig:focus-visible{outline:2px solid var(--cyan);outline-offset:6px}
+/* a figure opened large: alone, over the page in the look's own ground */
+.figview{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:56px 16px 24px;border:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);text-align:center;cursor:zoom-out;animation:figview .2s ease}
+.figview[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px}
+.figview::backdrop{background:var(--ground)}
+@media (max-width:519px){.figview{padding-inline:0}}
+.figview canvas{display:block;flex:none;cursor:default}
+.figview p{margin:0;font-size:12px}
+.figview-x{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:16px;min-width:44px;min-height:32px;padding:0 12px;font:inherit;font-size:12px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;cursor:pointer}
+@keyframes figview{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.figview{animation:none}}
+
+/* ---------- theme ---------- */
+/* the `theme` command's list */
+.th-list{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:max-content max-content max-content max-content;gap:12px 24px;align-items:center}
+.th-list .run{text-decoration:none}
+.th-list .run:hover{text-decoration:underline}
+.th-list li{display:contents}
+.th-list .d{color:var(--text-3)}
+.th-list .on{color:var(--white);font-weight:700}
+.th-sw{display:flex;gap:4px}
+.th-sw i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px var(--line-2)}
+@media (max-width:600px){.th-list{display:block}.th-list li{display:grid;grid-template-columns:max-content max-content 1fr;gap:0 16px;align-items:center;padding:6px 0}.th-list .d{grid-column:2 / -1;grid-row:2;font-size:12px}.th-list .on{grid-column:3;grid-row:1}}
+
+/* ---------- grep, tour ---------- */
+.grep .t{flex-wrap:wrap;row-gap:0}
+.grep .o-list{margin-top:16px}
+.grep .o-list li:first-child{padding-top:0}
+.grep .o-list .s{margin-left:0}
+.grep p{margin:0}
+.grep-worlds{display:none}
+@media (max-width:760px){.grep .grep-worlds{display:block}}
+mark.hit{background:none;color:var(--spice);font-weight:700}
+.planet.dimmed .lbl{opacity:.35}
+body.touring .term-out,body.touring .term-status,body.touring .chips{display:none!important}
+body.touring .planet{pointer-events:none}
+.tour-cap{margin:16px 0 0;font-size:14px;line-height:1.6;color:var(--text-2)}        /* takes the status line's place, same gap */
+.tour-cap p{margin:0 0 12px;min-height:3.2em}
+.tour-cap b,.tour-cap .tl{transition:opacity .25s var(--ease-out)}
+.tour-cap.hush b,.tour-cap.hush .tl{opacity:0}
+.tour-stop{display:none}
+.tour-cap b{display:block;color:var(--white)}
+/* phones: the caption is exactly as tall as the chip row it replaces, so no world is covered */
+@media (max-width:760px){
+  body.touring .term-open{display:none}
+  .tour-cap{width:100%;height:44px;margin:0;display:grid;grid-template-columns:1fr max-content max-content;column-gap:12px;align-content:center;align-items:center;font-size:13px;line-height:20px;white-space:nowrap}
+  .tour-cap p{display:contents}
+  .tour-cap b{grid-column:1;grid-row:1}
+  .tour-cap .tl{grid-column:1 / -1;grid-row:2;overflow:hidden;text-overflow:ellipsis}
+  .tour-dots{grid-column:2;grid-row:1}
+  .tour-stop{display:block;grid-column:3;grid-row:1;font-size:12px;color:var(--text-4)}
+}
+.tour-dots{display:flex;gap:8px}
+.tour-dots i{width:6px;height:6px;border:1px solid var(--text-4)}
+.tour-dots i.on{background:var(--spice);border-color:var(--spice)}

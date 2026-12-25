@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Scripts run only from this site. The hash allows the one inline line below (it marks the page as scripted and picks the
      saved look before the first paint); change that line and the hash must change too (tests/version.test.js checks). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-oqQqZzJV6qWgAX5idABDVc42xGyS700DIrTKO9fo+3w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-JzhyXBhHK+e9re8BpwoquXkh0/fWp2ftqvtsIHAF8TI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Nikhil Kamath — MSc AI &amp; Engineering Systems @ TU/e</title>
 <meta name="description" content="Nikhil Kamath — MSc AI & Engineering Systems student at TU/e, Eindhoven. Go backends, AI & robotics, 3D printing. Open to thesis & internship roles in Brainport.">
 <link rel="canonical" href="https://nynxer.github.io/Portfolio/">
@@ -36,20 +36,37 @@
 ]}
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2304060A'/%3E%3Cg fill='%235FF3FF'%3E%3Ccircle cx='4' cy='4' r='1.2'/%3E%3Ccircle cx='4' cy='7' r='1.2'/%3E%3Ccircle cx='4' cy='10' r='1.2'/%3E%3Ccircle cx='4' cy='13' r='1.2'/%3E%3Ccircle cx='7' cy='6' r='1.2'/%3E%3Ccircle cx='9' cy='9' r='1.2'/%3E%3Ccircle cx='12' cy='4' r='1.2'/%3E%3Ccircle cx='12' cy='7' r='1.2'/%3E%3Ccircle cx='12' cy='10' r='1.2'/%3E%3Ccircle cx='12' cy='13' r='1.2'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.webmanifest?v=2.1">
-<link rel="stylesheet" href="css/fonts.css?v=2.1">
-<link rel="stylesheet" href="css/style.css?v=2.1">
-<script>var d=document.documentElement,t,q;d.classList.add('js');try{q=new URLSearchParams(location.search);t=q.get('wood');d.dataset.wood=t==='day'||t==='night'?t:(t=new Date().getHours())>6&&t<19?'day':'night';t=q.get('theme')||localStorage.getItem('nk.theme');if(/^(universe|woodblock|epaper|amber|phosphor|subpixel)$/.test(t))d.dataset.theme=t}catch(e){}</script>
-<script defer src="js/theme.js?v=2.1"></script>
-<script defer src="js/data.js?v=2.1"></script>
-<script defer src="js/posts.js?v=2.1"></script>
-<script defer src="js/markdown.js?v=2.1"></script>
-<script defer src="js/sky.js?v=2.1"></script>
-<script defer src="js/terminal.js?v=2.1"></script>
-<script defer src="js/blog.js?v=2.1"></script>
-<script defer src="js/main.js?v=2.1"></script>
+<link rel="manifest" href="manifest.webmanifest?v=2.2">
+<link rel="preload" href="fonts/jetbrains-mono-400-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=2.2">
+<link rel="stylesheet" href="css/base.css?v=2.2">
+<link rel="stylesheet" href="css/home.css?v=2.2">
+<link rel="stylesheet" href="css/terminal.css?v=2.2">
+<link rel="stylesheet" href="css/screens.css?v=2.2">
+<script>var d=document.documentElement,t,q;d.classList.add('js');try{q=new URLSearchParams(location.search);t=q.get('wood');d.dataset.wood=t==='day'||t==='night'?t:(t=new Date().getHours())>6&&t<19?'day':'night';t=q.get('theme')||localStorage.getItem('nk.theme');if(/^[a-z]+$/.test(t))d.dataset.theme=t}catch(e){}</script>
+<script defer src="js/lib/page.js?v=2.2"></script>
+<script defer src="js/lib/text.js?v=2.2"></script>
+<script defer src="js/look/theme.js?v=2.2"></script>
+<script defer src="js/data.js?v=2.2"></script>
+<script defer src="js/sky/core.js?v=2.2"></script>
+<script defer src="js/sky/stage.js?v=2.2"></script>
+<script defer src="js/sky/fire.js?v=2.2"></script>
+<script defer src="js/sky/worlds.js?v=2.2"></script>
+<script defer src="js/sky/shadow.js?v=2.2"></script>
+<script defer src="js/sky/grid.js?v=2.2"></script>
+<script defer src="js/sky/pendulum.js?v=2.2"></script>
+<script defer src="js/sky/arrivals.js?v=2.2"></script>
+<script defer src="js/sky/intro.js?v=2.2"></script>
+<script defer src="js/sky/sky.js?v=2.2"></script>
+<script defer src="js/terminal/files.js?v=2.2"></script>
+<script defer src="js/terminal/output.js?v=2.2"></script>
+<script defer src="js/terminal/shell.js?v=2.2"></script>
+<script defer src="js/terminal/terminal.js?v=2.2"></script>
+<script defer src="js/site/hero.js?v=2.2"></script>
+<script defer src="js/site/route.js?v=2.2"></script>
+<script defer src="js/site/main.js?v=2.2"></script>
 </head>
-<body class="intro">  <!-- the prompt waits for the headline (sky.js drops the class), so it never flashes first -->
+<body class="intro">  <!-- the prompt waits for the headline (js/sky/intro.js drops the class), so it never flashes first -->
 <a class="skip" href="#term-input">Skip to terminal</a>
 
 <header class="top">

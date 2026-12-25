@@ -1,0 +1,136 @@
+/* HOME — the header, the words beside the worlds, the worlds' buttons (js/sky/ paints the worlds themselves), and what the intro
+   shows when. Needs base.css. */
+
+/* ---------- header ---------- */
+.top{position:fixed;z-index:32;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) var(--gutter) 0;pointer-events:none;transition:opacity .6s var(--ease-out)}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{display:inline-flex;align-items:baseline;padding:2px 4px;border-radius:6px;font:900 38px/1 "Doto",var(--mono);font-variation-settings:"ROND" 0;letter-spacing:.02em;color:var(--cyan)}
+.logo-n{text-shadow:0 0 14px rgba(95,243,255,.35)}
+.logo-n,.logo-i{display:inline-block;line-height:1}
+.logo-i{position:relative;color:#C8662B;transition:color .2s,text-shadow .2s}
+/* the dot of the i is the bat-signal lamp (js/sky/ aims the beam from its centre). Off at rest;
+   when a world is hovered it strikes like a neon tube: a thin white-hot core and a tight halo.
+   Position measured from Doto's glyph: centre .2475em / .1975em, dot .1em square. */
+.logo-lamp{position:absolute;left:.2475em;top:.1975em;width:.1em;height:.1em;transform:translate(-50%,-50%);border-radius:1px;background:#FFE6CC;opacity:0;pointer-events:none;
+  box-shadow:0 0 0 1px rgba(255,210,122,.9),0 0 4px 1px #FF8A3D,0 0 10px 2px rgba(255,138,61,.75),0 0 20px 4px rgba(255,138,61,.35);transition:opacity .12s}
+.logo.lit .logo-i{color:var(--orange);text-shadow:0 0 1px #FFD9B0,0 0 6px rgba(255,138,61,.65)}
+.logo.lit .logo-lamp{opacity:1;animation:strike .34s steps(1,end)}
+@keyframes strike{0%{opacity:.2}18%{opacity:1}30%{opacity:.35}46%{opacity:1}58%{opacity:.7}70%,100%{opacity:1}}
+.logo:hover .logo-n{color:var(--white)}
+/* pause / replay sit right next to the logo, behind a hairline */
+.brand-tools{display:flex;align-items:center;gap:10px;padding-left:12px;border-left:1px solid var(--line);transition:opacity .6s var(--ease-out)}
+.brand-tools .icon-btn{width:34px;height:34px}
+/* every header control answers over 44px, without looking any bigger */
+.top a,.top button{position:relative}
+.top a::after,.top button::after{content:"";position:absolute;left:50%;top:50%;width:100%;min-width:44px;height:44px;transform:translate(-50%,-50%)}
+#btn-motion .ic-play{display:none}
+#btn-motion.paused .ic-play{display:block}
+#btn-motion.paused .ic-pause{display:none}
+.socials{display:flex;align-items:center;gap:0;margin:0 4px}
+.icon-btn.soc{color:var(--text-3)}
+.icon-btn.soc:hover{color:var(--white)}
+.sv-short{display:none}
+.nav{display:flex;align-items:center;gap:4px}
+.nav-link{padding:10px 12px;border-radius:8px;font-size:14px;color:var(--text-2);transition:color .12s}
+.nav-link:hover{color:var(--white)}
+.nav-link[hidden]{display:none}
+#nav-resume{color:var(--cyan)}
+#nav-resume:hover{color:var(--white)}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text-4);font-size:14px;transition:color .12s,background .12s}
+.icon-btn:hover{color:var(--white);background:rgba(233,251,255,.06)}
+.icon-btn[aria-pressed=true]{color:var(--orange)}
+.pill{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border:1px solid rgba(95,243,255,.45);border-radius:999px;font-size:13px;color:var(--cyan);transition:background .12s,color .12s}
+.pill:hover{background:rgba(95,243,255,.08);color:var(--white)}
+.pill.ghost{border-color:var(--line-2);color:var(--text-2)}
+
+/* ---------- universe ---------- */
+/* The universe is a backdrop: fixed on desktop (the session scrolls over it), scrolls with the page on phones. */
+.universe{position:fixed;inset:0;z-index:1;height:100vh;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* The session: ./hello, then the log, then the prompt. One column, one left edge, and the page scrolls like a CLI. */
+.session{position:relative;z-index:3;pointer-events:none;padding:var(--hero-top) 0 0 var(--hero-x);width:min(calc(var(--hero-x) + 720px),56vw)}
+.hero{position:relative;pointer-events:none;padding-bottom:clamp(36px,6vh,56px)}   /* the pendulum hangs among the worlds now, not under the colon */
+.hero,.headline,.spark,.prompt{-webkit-user-select:none;user-select:none}
+.prompt{margin:0 0 20px;font-size:clamp(12px,1vw,14px);color:var(--text-4);min-height:1.6em;transition:opacity .8s}
+.p-user{color:var(--orange);transition:color .8s} .p-dim{color:var(--text-4)}
+body:not(.intro) .hero .prompt .p-user,body:not(.intro) .hero .prompt #ty-cmd{color:var(--text-4)}   /* zen: once ./hello has run, it steps back and the headline leads */
+.bio{margin:clamp(24px,3.6vh,32px) 0 0;white-space:nowrap;font-size:16px;line-height:1.5;color:var(--text-2)}
+/* the lines hold their place from the start and only fade in: text never moves once it is on screen */
+.bio-l{display:block;opacity:0;transition:opacity .25s var(--ease-out)}
+body.playing .bio-l{transition-duration:.5s}
+body.bio-on .bio-l,body.playing .bio-l.up{opacity:1}
+body.bio-on .bio-l.d1{transition-delay:.05s}
+body.bio-on .bio-l.d2{transition-delay:.1s}
+.bio-in{display:flex;flex-direction:column;gap:12px}
+.bio-open{color:var(--text-3)}
+/* links in the facts read as plain text at rest; the accent and underline come with hover and keyboard focus */
+.bio .run.quiet,.term-status .run.quiet{position:relative;pointer-events:auto;text-align:left;color:inherit;text-decoration-color:transparent}
+.bio .run.quiet::after,.term-status .run.quiet::after{content:"";position:absolute;inset:-4px 0}
+.run.quiet:is(:hover,:focus-visible),.run.quiet:is(:hover,:focus-visible) b{color:var(--spice);text-decoration-color:var(--spice)}
+.bio-short{display:none!important}
+.bio-open{display:none}                                   /* wide screens show it under the prompt instead */
+@media (max-width:760px){.bio-short,.bio-open{display:block!important}}
+.bio b{color:var(--white);font-weight:700}
+.bio abbr{pointer-events:auto;text-decoration:none}          /* reads as plain text; the full name is on hover */
+.headline{margin:0;font:500 clamp(40px,5.6vw,84px)/1.08 var(--mono);letter-spacing:-.01em;color:var(--ice);filter:drop-shadow(0 0 12px rgba(95,243,255,.4));min-height:2.16em}
+.headline .dm{display:block;--dot:3px;-webkit-mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.55) 64%,transparent 72%);mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.55) 64%,transparent 72%)}
+.spark{margin:clamp(40px,6.3vh,56px) 0 0;font-size:clamp(16px,1.5vw,22px);line-height:1.4;color:var(--text-3);white-space:nowrap;min-height:1.4em}
+.colon{display:inline-block;position:relative;width:.55em;height:1em;vertical-align:-.14em;margin-left:.12em;opacity:0;transition:opacity .2s}
+.colon.on{opacity:1}
+.colon i{position:absolute;left:.12em;width:.24em;height:.24em;border-radius:50%;background:var(--spice);box-shadow:0 0 10px var(--spice)}   /* the colon carries the accent; its spark turns orange on the way to the fire */
+.c-top{top:.18em}.c-bot{top:.66em;transition:opacity .15s}
+.colon.swinging .c-bot{opacity:0}
+.caret{position:absolute;z-index:4;left:0;top:0;width:2px;height:40px;background:var(--cyan);box-shadow:0 0 12px rgba(95,243,255,.7);border-radius:1px;transition:transform .09s var(--ease-out),height .15s,opacity .3s;opacity:0}
+.caret.on{opacity:1}
+/* The cursor everywhere: a thin column of square dots in the accent colour. Blink: on, then a quick phosphor fade. */
+@keyframes cur{0%,52%{opacity:1}74%,94%{opacity:.1}100%{opacity:1}}
+.caret,.term-cur,.tcur{background:repeating-linear-gradient(to bottom,var(--spice) 0,var(--spice) var(--cd,3px),transparent var(--cd,3px),transparent var(--cp,4.5px));box-shadow:none;border-radius:0;filter:drop-shadow(0 0 5px var(--spice))}
+.caret{-webkit-mask-image:repeating-linear-gradient(to right,#000 0,#000 var(--cd,3px),transparent var(--cd,3px),transparent var(--cp,4.5px));mask-image:repeating-linear-gradient(to right,#000 0,#000 var(--cd,3px),transparent var(--cd,3px),transparent var(--cp,4.5px))}
+.caret.idle{animation:cur 1.15s linear infinite}
+
+.worlds{list-style:none;margin:0;padding:0;position:absolute;inset:0;z-index:4;pointer-events:none}
+.planet{position:absolute;left:0;top:0;pointer-events:auto;border-radius:50%;display:grid;place-items:center;text-align:center;opacity:0;transition:opacity .35s var(--ease-out);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.planet.born{opacity:1}
+:root:not([data-theme=epaper]) .planet{will-change:transform}   /* the name glides with its world instead of hopping from pixel to pixel; paper keeps its small steps */
+.planet .ring{position:absolute;inset:0;border-radius:50%;transition:box-shadow .15s}
+.planet .gl{display:none}
+.planet .lbl{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:92%;transition:opacity .18s}   /* --d = the circle's diameter (set by js/sky/loop.js), so the label always fits inside */
+.planet .name{font:500 14.5px/1.2 var(--name);color:var(--white);text-shadow:0 0 10px var(--void),0 0 3px var(--void)}
+:root:not([data-theme=woodblock],[data-theme=epaper]) .planet .name{text-shadow:none;background:linear-gradient(var(--la,180deg),var(--white) 35%,var(--text-2) 85%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.planet.lit .lbl,.planet.gone .lbl,.planet.forming .lbl{opacity:0}
+.planet.forming{pointer-events:none}
+.planet.gone{pointer-events:none}
+.planet.off{opacity:0!important}
+
+.bob{position:absolute;z-index:5;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;touch-action:none;opacity:0;pointer-events:none}
+.bob.on{opacity:1;pointer-events:auto}
+
+.skip-hint{position:absolute;z-index:6;left:50%;bottom:32px;transform:translateX(-50%);margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-4);opacity:0}
+.intro.playing .skip-hint{opacity:1;transition:opacity .6s}       /* fades in; goes at once, so it never sits under the buttons */
+/* one voice at a time (the intro's beats are in js/sky/intro.js): a quiet header until the facts are up, each world's name in its
+   turn, and "Open to" last */
+body.playing .top{opacity:.45;transition:none}
+body.playing.facts-up .top{opacity:1;transition:opacity .6s var(--ease-out)}
+body.playing .planet:not(.named) .lbl,body.playing .planet:not(.named) .gl{opacity:0}
+body.playing .planet.named .lbl,body.playing .planet.named .gl{opacity:1}
+body.playing:not(.invite) .term-status{opacity:0!important}
+.intro.playing .term{animation:none}
+.intro .term{opacity:0;pointer-events:none}
+/* if the scripts never arrive, nothing removes `intro`: after 6s the terminal shows itself anyway */
+.intro .term{animation:term-anyway .01s linear 6s forwards}
+@keyframes term-anyway{to{opacity:1;pointer-events:auto}}
+/* coming back: text and worlds arrive together, one soft fade, and nothing inside animates on its own meanwhile */
+body.arriving .universe,body.arriving .session{opacity:0}
+body.arriving *,body.arrived *{transition:none!important}
+body.arrived .universe,body.arrived .session{animation:arrive .4s ease both}
+@keyframes arrive{from{opacity:0}}
+
+/* header: once the page has scrolled, text passing under it fades out */
+.top::before{content:"";position:absolute;z-index:-1;inset:0 0 -36px;background:linear-gradient(to bottom,var(--void) 55%,rgba(4,6,10,0));opacity:0;transition:opacity .25s;pointer-events:none}
+body.scrolled .top::before{opacity:1}
+.worlds,.top,#sky{transition:opacity .4s var(--ease-out)}
+.pill.ghost{font-size:13px;color:var(--text-2);border-color:var(--line-2)}
+.pill.ghost:hover{color:var(--white);border-color:rgba(233,251,255,.5);background:rgba(233,251,255,.04)}
+.pill[aria-pressed=true]{color:var(--orange);border-color:rgba(255,138,61,.5)}
+.gaming .brand-tools{opacity:0!important;pointer-events:none!important}

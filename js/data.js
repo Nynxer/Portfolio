@@ -22,7 +22,7 @@ NK.data = {
     handle: "nikhil",
     role: "Developer & maker",
     location: "Bengaluru → Eindhoven",
-    // Dot-matrix photos (js/figure.js + js/photos.js, built by tools/dotpic.py): the photo under the name in `whoami`,
+    // Dot-matrix photos (js/figure/ + js/photos.js, built by tools/dotpic.py): the photo under the name in `whoami`,
     // and the easter egg for `whoami --really` / `who am i really`.
     figure: { photo: "me", caption: "Oudegracht, Utrecht · August 2026" },
     really: {
@@ -92,7 +92,7 @@ NK.data = {
   skills: ["Go", "Python", "C++", "Shell", "SQL", "gRPC", "Docker", "MongoDB", "Jenkins", "PyTorch", "OpenCV", "YOLO", "Linux", "CAD", "AutoCAD LISP"],
 
   // Worlds = the planets. `color` is "cyan" or "orange" (orange = hot).
-  // Project fields: repo / demo / paper (links), featured: 1..3 (order under "Selected work" in the simple view), short (its one line under "More projects"), figure (a labelled dot-matrix photo: see js/figure.js),
+  // Project fields: repo / demo / paper (links), featured: 1..3 (order under "Selected work" in the simple view), short (its one line under "More projects"), figure (a labelled dot-matrix photo: see js/figure/diagram.js),
   // dev: true = shown only in dev mode (localhost or ?dev), hidden on the live site.
   worlds: [
     {

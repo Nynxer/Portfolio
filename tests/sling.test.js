@@ -1,5 +1,5 @@
 // node tests/sling.test.js — checks every level is solvable, but not trivially.
-const S = require("../js/sling-core.js");
+const S = require("../js/game/core.js");
 let ok = true;
 S.LEVELS.forEach((lvl, i) => {
   let hits = 0, total = 0, ex = null;

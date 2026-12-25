@@ -1,13 +1,24 @@
 # Changelog
 
+## v2.2 (25 Dec 2026)
+- Orbit Sling: the stars moved. On every level, and every day, one good shot can now take all three; an ordinary winning shot takes fewer. Stars already collected stay yours
+- The stars look the same in the top row as on the board, and one line says what they are for
+- The daily level climbs through the week: gentle on Monday, a crowd on Wednesday, odd skies on Friday and Saturday, the big one on Sunday. From Wednesday on the stars lie on a harder way than the usual one
+- Snapping the pendulum for the first time starts a level at once. After it, and every time from then on, there is a choice of Classic, Wild Orbits and Daily, and the daily has a way back to it
+- Fixed: stars kept the colours of the look before when the look was changed
+- Lighter and quicker to start: the first paint no longer waits for the fonts, and commands, simple view, photos and the game are fetched when they are wanted. The photos are a third smaller, dot for dot the same
+- The background repaints only the dots that changed
+- Under the hood: the few very large files are now many small ones, one job each. `ARCHITECTURE.md` says where to change what
+- Fixed: `cat printsmithz` opens the project instead of saying it is a directory
+
 ## v2.1 (25 Dec 2026)
 Orbit Sling grew up a little.
 
 - `sling` (or snapping the pendulum) now asks first: Classic (one rule: gravity, the five levels as before) or Wild Orbits, ten new levels where every world has a mind of its own. `sling classic`, `sling wild` and `sling daily` skip the question
 - Wild Orbits: Automation keeps a schedule, AI & Robotics takes one step of gradient descent after each miss, 3D Printing builds a wall you can bounce off, Tinkering catches you and throws you on, Hackathons pulls in sprints
-- Both modes: the last three misses stay as faint trails, three optional sparks on every level, a moment of slow motion on a near miss
+- Both modes: the last three misses stay as faint trails, three optional stars on every level, a moment of slow motion on a near miss
 - A level list, your progress kept, "show me a hint" after six misses and "skip" after ten. A miss costs nothing
-- Friday's daily level has one odd rule. The other days are the same levels as before, now with sparks. A quiet line counts days in a row
+- Friday's daily level has one odd rule. The other days are the same levels as before, now with stars. A quiet line counts days in a row
 - The game is painted in whichever look you are in, woodblock with its own sky lanterns. World names sit under the worlds, and each level fills as much of the screen as it can
 - Phones: drag anywhere to aim, held upright or sideways
 

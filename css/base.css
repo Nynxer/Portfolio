@@ -1,0 +1,92 @@
+/* BASE — the colours of every look, the type, the spacing, and how plain elements behave. Loaded first; every other file builds on it.
+   JetBrains Mono for everything typed or terminal (and the headline), Space Grotesk for the names of things (worlds, projects,
+   view headings), Doto (dot-matrix) for the logo.
+   The files: base · home (header, hero, worlds) · terminal (prompt, output, figures) · simple · screens (phones, less motion, print),
+   and fetched when wanted: game · blog · looks · woodblock. Rules for a phone sit with their part, or in screens.css if they touch several. */
+
+:root{
+  --void:#04060A; --panel:#060B10;
+  --cyan:#5FF3FF; --cyan-deep:#33A0B2; --ice:#E9FBFF; --white:#FFFFFF;
+  --orange:#FF8A3D; --ember:#FFB27A; --amber:#FFD27A;
+  --spice:#FF3D8B;   /* the third colour, used sparingly; NK.data.accent picks it (see [data-accent] below) */
+  --text-2:#C3D3D8; --text-3:#8FA9B0; --text-4:#75969E;      /* the faintest grey that is still 6:1 */
+  --line:rgba(143,169,176,.14); --line-2:rgba(233,251,255,.2);
+  --name:"Space Grotesk",var(--mono);
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,"IBM Plex Mono",Consolas,"Liberation Mono",monospace;   /* JetBrains Mono is bundled (css/fonts.css); ui-monospace is SF Mono on Apple devices if it ever fails to load */
+  --gutter:clamp(16px,4.4vw,64px);
+  --hero-x:clamp(20px,8.3vw,120px);
+  --hero-top:clamp(100px,24vh,240px);   /* one left edge for hero, caption, prompt and reading panel */
+  --ease-out:cubic-bezier(.22,1,.36,1);
+}
+:root[data-accent=lime]{--spice:#C8FF3D} :root[data-accent=violet]{--spice:#9D6BFF}
+/* The other looks' colours live here (their other rules load only when one is on): right from the first frame. */
+:root[data-theme=amber]{
+  --void:#0B0702; --panel:#0F0A03; --void-rgb:11,7,2;
+  --tint:255,200,97; --warm:255,200,97; --light:255,222,150;
+  --cyan:#FFC861; --cyan-deep:#B8842F; --ice:#FFD98A; --white:#FFE3A6;
+  --orange:#E0A03C; --ember:#FFD98A; --amber:#FFD27A; --spice:#FFE3A6;
+  --text-2:#EBB055; --text-3:#CC9237; --text-4:#B8842F;
+}
+:root[data-theme=phosphor]{
+  --void:#030A05; --panel:#050F08; --void-rgb:3,10,5;
+  --tint:166,255,184; --warm:166,255,184; --light:200,255,212;
+  --cyan:#A6FFB8; --cyan-deep:#66AF79; --ice:#BEFFCD; --white:#D2FFDC;
+  --orange:#7FCF93; --ember:#C8FFD4; --amber:#BEFFCD; --spice:#D2FFDC;
+  --text-2:#8BDC9E; --text-3:#70BE83; --text-4:#66AD77;
+}
+:root[data-theme=epaper]{
+  color-scheme:light;
+  --void:#E8E6DF; --panel:#E8E6DF; --void-rgb:232,230,223;
+  --tint:27,27,25; --warm:27,27,25; --light:27,27,25;
+  --cyan:#1B1B19; --cyan-deep:#4E4D49; --ice:#1B1B19; --white:#1B1B19;
+  --orange:#1B1B19; --ember:#1B1B19; --amber:#1B1B19; --spice:#1B1B19;
+  --text-2:#1B1B19; --text-3:#4E4D49; --text-4:#4E4D49;
+  --line:#B4B2AC; --line-2:#B4B2AC;
+}
+:root[data-theme=woodblock][data-theme]{
+  color-scheme:light;
+  --paper:#efe6d2; --paper-0:rgba(239,230,210,0); --paper-9:rgba(239,230,210,.94);
+  --void:#efe6d2; --panel:#eae0ca;
+  --cyan:#22456b; --cyan-deep:#31514a; --ice:#1c1c1a; --white:#1c1c1a;
+  --orange:#354e2b; --ember:#7c2f14; --amber:#654608;
+  --spice:#97240e; --cur:#c8371f;
+  --text-2:#2b2a26; --text-3:#3f3e37; --text-4:#42413b;
+  --line:rgba(28,28,26,.14); --line-2:rgba(28,28,26,.24); --wash:rgba(28,28,26,.07);
+}
+:root[data-theme=woodblock][data-wood=night][data-theme]{
+  color-scheme:dark;
+  --paper:#17243f; --paper-0:rgba(23,36,63,0); --paper-9:rgba(20,32,56,.94);
+  --void:#141f38; --panel:#17243f;
+  --cyan:#b4d0ea; --cyan-deep:#a9c4bc; --ice:#f4ead6; --white:#f7eedc;
+  --orange:#bccf9c; --ember:#ffbfa6; --amber:#f0cf8a;
+  --spice:#ff9a7c; --cur:#f06a48;
+  --text-2:#e9e0cd; --text-3:#d6cfbe; --text-4:#c6c0b2;
+  --line:rgba(241,231,211,.14); --line-2:rgba(241,231,211,.26); --wash:rgba(241,231,211,.09);
+}
+*,*::before,*::after{box-sizing:border-box}
+::selection{background:rgba(255,61,139,.4);background:color-mix(in srgb,var(--spice) 42%,transparent);color:var(--white)}
+html,body{margin:0;background:var(--void);color:var(--text-2);font:400 15px/1.6 var(--mono);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
+a{color:var(--cyan);text-decoration:none}
+a:hover{color:var(--white)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.kbd{display:inline-block;font:500 12px/1 var(--mono);color:var(--text-3);border:1px solid var(--line-2);border-radius:4px;padding:3px 5px;margin:0 2px}
+
+/* Mouse pointer: the visitor's own system pointer; the dot grid glows under it instead (js/sky/sky.js, watchPointer). */
+button,.planet,label[for]{cursor:pointer}
+@media (pointer:fine){
+  .bob{cursor:grab} .grabbing,.grabbing *{cursor:grabbing!important}
+  .aiming,.aiming *{cursor:crosshair!important}
+}
+@media (forced-colors:active){html,a,button,input{cursor:auto}}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:6px}
+.planet:focus-visible{outline:none}
+.planet:focus-visible .ring{box-shadow:0 0 0 2px var(--void),0 0 0 4px var(--orange)}
+.skip{position:fixed;left:12px;top:-60px;z-index:50;background:var(--cyan);color:var(--void);padding:10px 14px;border-radius:8px;font-weight:700;transition:top .15s}
+.skip:focus{top:12px}
+
+/* dot mask: renders glyphs as a grid of dots */
+.dm{-webkit-mask:radial-gradient(circle,#000 40%,transparent 46%) 0 0/var(--dot,4px) var(--dot,4px);mask:radial-gradient(circle,#000 40%,transparent 46%) 0 0/var(--dot,4px) var(--dot,4px)}

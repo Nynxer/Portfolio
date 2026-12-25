@@ -1,22 +1,35 @@
 /* ==========================================================================
    OFFLINE — keeps a copy of the site so it opens with no connection.
    One cache per release. Pages: the network first (3 s), then the copy, so a new
-   release shows on the next online visit. Files with ?v=: the copy first, except the
+   release shows on the next online visit. Files with ?v= and the fonts: the copy first, except the
    blog notes (js/posts.js), which the blog workflow rebuilds without a new version.
    A new worker waits until every tab of the old one is closed: nothing changes mid-visit.
    ========================================================================== */
 "use strict";
-const VERSION = "2.1";                       // the same as every ?v= in index.html (tests/version.test.js)
+const VERSION = "2.2";                       // the same as every ?v= in index.html (tests/version.test.js)
 const PREFIX = "nk-portfolio-", CACHE = PREFIX + VERSION;   // the prefix: other projects share this origin on GitHub Pages
 const SHELL = [                              // relative to this file, so it works under any sub-path
-  "css/fonts.css", "css/style.css", "css/themes.css", "css/theme-woodblock.css",
-  "js/theme.js", "js/theme-looks.js", "js/theme-woodblock.js", "js/data.js", "js/posts.js", "js/markdown.js", "js/sky.js", "js/sling-core.js", "js/sling-wild.js", "js/sling-daily.js",
-  "js/sling-draw.js", "js/game.js", "js/terminal.js", "js/blog.js", "js/main.js",
-  "js/figure.js", "js/photos.js",            // the dot photos: the page asks for them later, offline needs them now
-  "manifest.webmanifest"
+  // what every visit starts with (the same list as in index.html)
+  "css/fonts.css", "css/base.css", "css/home.css", "css/terminal.css", "css/screens.css", "js/lib/page.js", "js/lib/text.js",
+  "js/look/theme.js", "js/data.js", "js/sky/core.js", "js/sky/stage.js", "js/sky/fire.js", "js/sky/worlds.js",
+  "js/sky/shadow.js", "js/sky/grid.js", "js/sky/pendulum.js", "js/sky/arrivals.js", "js/sky/intro.js", "js/sky/sky.js",
+  "js/terminal/files.js", "js/terminal/output.js", "js/terminal/shell.js", "js/terminal/terminal.js", "js/site/hero.js",
+  "js/site/route.js", "js/site/main.js", "manifest.webmanifest",
+  // what is asked for later, when it is first wanted: offline needs it now
+  "js/terminal/commands.js", "js/terminal/grep.js", "js/terminal/tour.js", "js/terminal/egg.js",
+  "css/simple.css", "js/site/simple.js",
+  "js/figure/photo.js", "js/figure/diagram.js", "js/figure/figure.js", "js/photos.js",
+  "css/looks.css", "js/look/looks.js", "css/woodblock.css", "js/look/woodblock-print.js", "js/look/woodblock-lanterns.js",
+  "js/look/woodblock-land.js", "js/look/woodblock.js",
+  "css/game.css", "js/game/core.js", "js/game/wild.js", "js/game/days.js", "js/game/daily.js", "js/game/draw.js",
+  "js/game/saves.js", "js/game/board.js", "js/game/hud.js", "js/game/chooser.js", "js/game/result.js", "js/game/levels.js",
+  "js/game/flight.js", "js/game/input.js", "js/game/game.js",
+  "css/blog.css", "js/posts.js", "js/blog/markdown.js", "js/blog/blog.js"
 ];
-const PLAIN = ["img/icon.svg"];              // asked for without ?v=
+const FONTS = ["fonts/jetbrains-mono-400-500.woff2", "fonts/jetbrains-mono-600-800.woff2", "fonts/space-grotesk-500.woff2"];
+const PLAIN = ["img/icon.svg", ...FONTS];    // asked for without ?v=
 const HOME = new URL("./", self.location).href;
+const FIXED = FONTS.map((f) => HOME + f);    // never change under the same name: the copy first
 const FRESH = [HOME + "js/posts.js"];        // content that changes between releases: network first, like the page
 
 self.addEventListener("install", (e) => {
@@ -51,12 +64,12 @@ async function networkFirst(req, key, keep) {
 // keep a newer home page only if it is this release's: a later one refers to files this cache doesn't hold
 const thisRelease = async (res) => (await res.text()).includes("?v=" + VERSION + '"');
 
-async function versioned(req) {
+async function copyFirst(req) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok && new URL(req.url).searchParams.get("v") === VERSION) await cache.put(req, res.clone());
+  if (res.ok && (new URL(req.url).searchParams.get("v") === VERSION || FIXED.includes(req.url))) await cache.put(req, res.clone());
   return res;
 }
 
@@ -69,6 +82,6 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(networkFirst(req, home ? HOME : null, thisRelease));
   } else if (FRESH.includes(url.origin + url.pathname)) {
     e.respondWith(networkFirst(req, url.searchParams.get("v") === VERSION ? req.url : null, () => true));
-  } else if (url.searchParams.has("v")) e.respondWith(versioned(req));
+  } else if (url.searchParams.has("v") || FIXED.includes(url.href)) e.respondWith(copyFirst(req));
   else e.respondWith(fetch(req).catch(async () => (await (await caches.open(CACHE)).match(req)) || Response.error()));
 });

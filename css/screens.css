@@ -1,0 +1,114 @@
+/* SCREENS — what cuts across the parts: no scripts, phones and tablets, short windows, less motion, print. Loaded after them, so it wins
+   the ties. */
+
+.nojs{max-width:640px;margin:12vh auto;padding:0 20px;line-height:1.6}
+.nojs h2{color:var(--white);font-size:1em;margin:1.6em 0 .4em}
+.nojs li{margin:.35em 0}
+.nojs h1{color:var(--white)}
+.js .nojs{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){ .nav-link{padding:10px 8px} }
+@media (max-width:860px){ .nav-link[data-cmd]{display:none} }
+@media (max-width:760px){
+  .top{padding-top:calc(env(safe-area-inset-top) + 14px)}
+  .logo{font-size:30px}
+  .brand{gap:8px}
+  .brand-tools{padding-left:6px}
+  .brand-tools .icon-btn,.icon-btn.soc{width:34px;height:34px}
+  .socials{margin:0}
+  #nav-email{display:none}                       /* email lives in `contact` + the chips */
+  #nav-resume{white-space:nowrap}
+  .session{width:auto;padding:calc(env(safe-area-inset-top) + 80px) 20px 0}
+  .hero .prompt{display:none}                    /* no ./hello line on phones: air above the headline instead */
+  .screen{min-height:max(calc(100vh - env(safe-area-inset-top) - 86px - 170px),370px);min-height:max(calc(100dvh - env(safe-area-inset-top) - 86px - 170px),370px)}   /* ends just under the lowest world (js/sky/stage.js: y1 = H - 178) */
+  .hero{padding-bottom:0}
+  .term-dock::before{left:-20px;right:-20px}
+  /* mobile: one column, one idea per row, generous spacing */
+  .bio{font-size:clamp(11px,3.6vw,14px);margin-top:20px}
+  .bio-in{gap:8px}
+  .bio-open{margin-top:12px}                              /* 20px under the fact */
+  .bio .run.quiet::after{inset:-10px 0}                   /* a finger-sized target */
+  .nav{gap:2px}
+  #btn-simple{display:none}                      /* the "simple" chip does this */
+  #nav-resume{font-size:13px;padding:10px 12px}
+  .pill{min-height:36px;padding:0 14px;font-size:12px}
+  .headline{font-size:clamp(32px,10.4vw,46px)}
+  .headline .dm{--dot:2.5px}
+  .spark{font-size:clamp(13px,3.9vw,16px);margin-top:28px}
+  .term .p-user,.term .p-user+.p-dim{display:none}          /* ~$ on phones: room for the command */
+  .term-status{display:none}
+  .term-dock{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+  .o-list .s,.o-list .g{margin-left:0}
+  .o-rows li{grid-template-columns:28px minmax(0,1fr)}
+  .o-rows .g{grid-column:2;text-align:left;max-width:none}
+  .bio-long{display:none!important}
+}
+@media (max-height:620px) and (min-width:761px){ :root{--hero-top:88px} }
+/* phones and portrait tablets: the worlds sit under the hero, so the universe is the first "screen"
+   and scrolls away with the page; the log starts below it */
+@media (max-width:760px),(max-aspect-ratio:10/11){
+  .universe{position:absolute;left:0;right:0;top:0;bottom:auto;height:100dvh;min-height:620px}   /* js/sky/stage.js makes it taller when the worlds need it */
+  .hero{padding-bottom:0}
+  /* worlds: the symbol inside the circle, the name under it (like an app grid); the whole thing is the tap target */
+  .planet .gl{display:block;font:700 15px/1 var(--mono);letter-spacing:.02em;color:var(--cyan);transition:opacity .18s}
+  .planet.hot .gl{color:var(--ember)}
+  .planet.lit .gl,.planet.gone .gl,.planet.forming .gl{opacity:0}
+  .planet .lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:112px;padding:6px 0 0}   /* names stay on one line */
+  .planet .name{font-size:13px;line-height:1.25}
+  .planet.lit .lbl{opacity:1}
+  /* the first screen is the hero and the worlds; the prompt and chips are a solid bar at the bottom */
+  .term{padding-bottom:calc(env(safe-area-inset-bottom) + 122px)}
+  .term-dock{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:4px 20px calc(env(safe-area-inset-bottom) + 12px);background:var(--void);border-top:1px solid var(--line-2)}
+  .term-dock::before{display:none}
+  .chips{gap:6px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}   /* fits on most phones; scrolls with a faded edge when it doesn't */
+  .chip,.chip:first-child,.chip:last-child{flex:none;margin:0;padding:0 9px;min-height:40px;font-size:12px}
+}
+/* phones: one quiet row at the bottom (chips and >_), no line above it, the page fading out behind it */
+.term-open,.term-shut{display:none;flex:none}
+@media (max-width:760px){
+  .term{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}          /* the log's last line always clears the row */
+  .term-dock{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;padding:16px 20px calc(env(safe-area-inset-bottom) + 12px);border-top:0;background:linear-gradient(to bottom,rgba(4,6,10,0),var(--void) 16px)}
+  .chips{display:flex;flex:1;min-width:0;gap:4px;padding:0 10px 0 0;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 10px),transparent)}
+  .chip,.chip:first-child,.chip:last-child{min-width:44px;min-height:44px;padding:0 11px;font-size:13px}
+  .term-open{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line-2);border-radius:50%;font:700 13px/1 var(--mono);color:var(--cyan)}
+  .term-form{display:none;flex:1;height:44px;gap:8px}
+  .term-shut{display:block;width:32px;height:44px;font-size:20px;color:var(--text-3)}
+  .term-dock.asking .term-form{display:flex}
+  .term-dock.asking .chips,.term-dock.asking .term-open{display:none}
+  body.staged .term-status{width:100%}
+}
+@media (max-width:360px){ .chip,.chip:first-child,.chip:last-child{padding:0 8px} }
+@media (max-width:340px){ .chip,.chip:first-child,.chip:last-child{padding:0 5px;font-size:12px} }
+@media (min-width:761px) and (max-aspect-ratio:10/11){ :root{--hero-top:clamp(96px,12vh,130px)} .session{width:auto;padding-right:var(--hero-x)} .screen{min-height:max(calc(100vh - var(--hero-top) - 186px),400px);min-height:max(calc(100dvh - var(--hero-top) - 186px),400px)} }   /* ends just under the lowest world (js/sky/stage.js: y1 = H - 190) */
+/* very small phones */
+@media (max-width:400px){
+  #nav-resume{padding:10px 4px 10px 8px}
+  .headline{font-size:clamp(30px,10vw,40px)}
+}
+/* phones held sideways / short laptop windows: compact hero, no chips, universe fits the screen */
+@media (max-height:500px) and (min-width:761px){
+  .top{padding-top:calc(env(safe-area-inset-top) + 12px)}
+  .logo{font-size:30px}
+  .universe{min-height:0}
+  :root{--hero-top:calc(env(safe-area-inset-top) + 64px)}
+  .session{width:min(calc(var(--hero-x) + 460px),52vw)}
+  .hero{padding-bottom:28px}
+  .prompt{margin-bottom:6px;font-size:12px}
+  .headline{font-size:clamp(26px,7.4vh,34px);min-height:0}
+  .headline .dm{--dot:2.5px}
+  .bio{display:none}
+  .spark{margin-top:12px;font-size:14px}
+  .term-status,.chips{display:none!important}
+  .planet .name{font-size:12px}
+  .term-dock{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  /* keep the bio reveal as a soft fade rather than a pop */
+  .bio-l{transition:opacity .45s ease!important}
+}
+@media print{
+  .universe,.session,.top,.term,.hud,.skip{display:none!important}
+}
+

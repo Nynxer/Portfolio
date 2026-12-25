@@ -38,12 +38,13 @@ function worker() {
 }
 
 (async () => {
-  const posts = "js/posts.js?v=" + V, sky = "js/sky.js?v=" + V;
+  const posts = "js/posts.js?v=" + V, sky = "js/sky/sky.js?v=" + V;
   let w = worker();
   w.net.body = "old"; await w.install();
   w.net.body = "new";
   assert.strictEqual(await w.get(posts), "new", "posts: network first");
   assert.strictEqual(await w.get(sky), "old", "other release files: cache first");
+  assert.strictEqual(await w.get("fonts/space-grotesk-500.woff2"), "old", "fonts: cache first");
   for (const mode of ["down", "slow", "broken"]) { w.net.mode = mode; assert.strictEqual(await w.get(posts), "new", "posts fall back when the network is " + mode); }
   w.net.mode = "up"; w.net.missing = "posts.js";
   assert.strictEqual(await w.get(posts), "new", "posts fall back on a 404");

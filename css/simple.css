@@ -1,0 +1,50 @@
+/* SIMPLE — the simple view: one plain page, also the one that is printed. Fetched with js/site/simple.js. Needs base.css. */
+
+.simple{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--void);padding:calc(env(safe-area-inset-top) + 24px) var(--gutter) 96px}
+.simple-in{max-width:720px;margin:0 auto}
+.simple-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:56px}
+.simple h1{font:500 clamp(30px,5vw,44px)/1.1 var(--name);color:var(--white);margin:0 0 10px;letter-spacing:-.02em}
+.simple h2{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin:64px 0 16px}
+.simple h3{font:500 16px/1.6 var(--name);color:var(--white);margin:0}
+.simple p{margin:0 0 12px;max-width:64ch}
+.simple ul{list-style:none;padding:0;margin:0}
+.simple li.p{padding:18px 0;border-top:1px solid var(--line)}
+.simple li.p p{margin:6px 0;color:var(--text-3)}
+.simple .g{font-size:12px;color:var(--cyan-deep)}
+.links{display:flex;flex-wrap:wrap;gap:10px 24px;margin:20px 0 0}
+
+/* calm vertical rhythm: 12 between name, line and "Open to", 24 to the links, 40 to the highlights, 72 before a section */
+.s-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.simple .s-head h1{margin:0 0 12px}
+.simple .s-line{margin:0 0 12px}
+.simple .s-head .links{margin-top:24px}
+.s-me{flex:none;width:168px;margin-top:8px}                 /* top of the photo = top of the capitals in the name */
+.simple .dotfig{max-width:100%;height:auto!important}
+.s-fig{max-width:560px}
+.simple ul.s-hl{margin-top:40px}
+.simple .s-hl li{margin:12px 0 0}
+.simple .s-hl li:first-child{margin-top:0}
+.simple .simple-top{margin-bottom:32px}
+.simple h2{margin:72px 0 16px}
+.simple h3 a{font-size:13px;font-weight:400;margin-left:8px}
+.simple li.p.s-top{padding:20px 0}
+.s-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.s-meta{flex:none;font-size:13px;color:var(--text-4)}
+.simple li.s-more{padding:12px 0;border-top:1px solid var(--line)}
+.simple li.s-more p{margin:2px 0 0;color:var(--text-3)}
+.simple p,.simple li,.simple h3{text-wrap:pretty}
+abbr[title]{text-decoration:none}                       /* plain text; the full name is on hover */
+.s-narrow{display:none}
+@media screen and (max-width:760px){.s-wide{display:none}.s-narrow{display:inline}}
+@media (max-width:600px){.s-me{display:none}.s-row{display:block}.s-meta{display:block;margin-top:4px}
+  .simple .s-head .links{display:grid;grid-template-columns:repeat(2,max-content);gap:0 32px;margin-top:16px}   /* 2 by 2, each a full finger tall */
+  .simple .s-head .links a{display:flex;align-items:center;min-width:44px;min-height:44px}
+}
+@media print{
+  .simple{position:static;display:block!important}
+  .simple-top{display:none}
+  /* paper: black text (figures repaint themselves in black on white, js/figure/figure.js) */
+  .simple,.simple *{color:#000!important}
+  .simple{outline:0!important}
+  .simple .dotfig{break-inside:avoid}
+}

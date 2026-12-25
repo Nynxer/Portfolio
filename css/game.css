@@ -1,0 +1,94 @@
+/* GAME — Orbit Sling: the words, buttons and cards round the board (js/game/draw.js paints the board itself). Fetched with the game.
+   Needs base.css. */
+
+.hud{position:fixed;inset:0;z-index:25;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-size:13px;color:var(--text-2)}
+.hud-top{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 26px);transform:translateX(-50%);margin:0;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;font-size:13px}
+.hud-top b{color:var(--white)}
+.hud-row{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 48px);transform:translateX(-50%);display:flex;align-items:center;gap:24px;white-space:nowrap}
+.hud-row[hidden],.hud-menu[hidden],.hud-pick[hidden],.hud-levels[hidden]{display:none}
+.hud button{pointer-events:auto}
+.hud .pill,.pill.hud-quit{min-height:44px;font-size:13px}
+.hud .kbd,.hud-quit .kbd{font-size:12px}
+.hud-quit{position:fixed;z-index:34;right:16px;top:calc(env(safe-area-inset-top) + 16px);pointer-events:auto}
+/* the three stars, in the shape they have on the board: an outline when missing, a dot in it once picked up this flight,
+   filled when kept (shape and fill, never colour alone) */
+.sparks{--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.4 10.2 5.8 14.6 8 10.2 10.2 8 14.6 5.8 10.2 1.4 8 5.8 5.8z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E");display:inline-flex;gap:8px;padding:0 4px}
+.sparks i{width:16px;height:16px;background:var(--text-3);-webkit-mask:var(--star) center/100% no-repeat;mask:var(--star) center/100% no-repeat}
+.sparks i.got{--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.4 10.2 5.8 14.6 8 10.2 10.2 8 14.6 5.8 10.2 1.4 8 5.8 5.8z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='8' r='1.7'/%3E%3C/svg%3E");background:var(--ember)}
+.sparks i.kept{--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0 10.7 5.3 16 8 10.7 10.7 8 16 5.3 10.7 0 8 5.3 5.3z'/%3E%3C/svg%3E");background:var(--ember)}
+/* levels: small dots, solved ones filled, a ring round the one you are on */
+.hud-levels{display:flex}
+.hud-levels button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.hud-levels i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--text-2)}
+.hud-levels .done i{background:var(--text-2)}
+.hud-levels .here i{outline:1.5px solid var(--white);outline-offset:4px}
+.hud-levels .locked i{width:3px;height:3px;border-color:var(--text-4)}
+.hud .hud-pick{display:none}
+.hud-msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translateX(-50%);margin:0;color:var(--white);font-size:15px;text-align:center;width:min(640px,92vw)}
+.hud-msg .run{pointer-events:auto}
+.hud-acts{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 52px);transform:translateX(-50%);display:flex;gap:12px;justify-content:center;white-space:nowrap}
+.hud-acts .pill{background:var(--void)}
+.hud-acts .pill.ghost{color:var(--text-2)}
+.hud-help{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);margin:0;color:var(--text-3);font-size:13px;text-align:center;width:min(760px,92vw)}
+/* the chooser: three choices side by side, each with a small living picture */
+.hud-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1000px,calc(100vw - 32px));display:flex;flex-direction:column;gap:24px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pick{display:flex;flex-direction:column;gap:12px;padding:16px;text-align:left;background:var(--void);border:1px solid var(--line-2);border-radius:12px;color:var(--text-2);font-size:13px;line-height:1.5}
+.pick canvas{display:block;width:100%;height:168px}
+.pick-t{display:flex;flex-direction:column;gap:4px}
+.pick b{font-size:18px;color:var(--white)}
+.pick .dim{color:var(--text-3)}
+.pick:hover{border-color:var(--white)}
+.pick:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+.pick b::before{content:"▸ ";visibility:hidden;color:var(--spice)}
+.pick:focus b::before,.pick:hover b::before{visibility:visible}
+/* a finished daily: the card sits over the board */
+.hud-msg.card{font-size:13px;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(440px,calc(100vw - 32px));padding:24px;background:var(--void);border:1px solid var(--line-2);border-radius:12px;pointer-events:auto}
+.hud-msg.card .pill{pointer-events:auto}
+.hud-msg.card .dim{font-size:13px;color:var(--text-3)}
+.hud.done .hud-help,.hud.done .hud-row{visibility:hidden}
+.hud-msg .sq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.hud-msg .sq i{width:12px;height:12px;border:1px solid var(--text-3)}
+.hud-msg .sq i.hit{background:var(--orange);border-color:var(--orange)}
+.hud.picking .hud-msg:not(.card){visibility:hidden}   /* the level list opens over the line */
+.gaming .top,.gaming .term{opacity:0!important;pointer-events:none!important}
+.gaming .top *,.gaming .term *{pointer-events:none!important}   /* links set pointer-events:auto; invisible, they stole the quit tap */
+.gaming .hero{opacity:.1!important}
+.gaming .planet .lbl,.gaming .planet .gl{opacity:0!important}   /* the board writes each name under its world (draw.js labels) */
+.gaming .planet{pointer-events:none}
+html.gaming,html.gaming body{overflow:hidden;overscroll-behavior:none;touch-action:none}
+html.gaming .universe{position:fixed;inset:0;height:100dvh;min-height:0}
+html.gaming .session{visibility:hidden}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  .hud-top{top:calc(env(safe-area-inset-top) + 68px);white-space:normal;width:94vw;text-align:center;font-size:12px;letter-spacing:.06em}
+  .hud-mode{display:none}
+  .hud-row{top:calc(env(safe-area-inset-top) + 88px);gap:20px}
+  .hud .hud-pick:not([hidden]){display:inline-flex;min-height:44px}
+  .hud-levels{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,48px);justify-content:center;padding:8px;background:var(--void);border:1px solid var(--line-2);border-radius:12px;pointer-events:auto;z-index:2}
+  .hud-levels button{width:48px;height:48px}
+  .hud-msg:not(.card){top:calc(env(safe-area-inset-top) + 138px);font-size:14px;line-height:1.45}
+  .hud-help{font-size:12px;bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  .hud.has-acts .hud-help{display:none}
+  .hud-acts{bottom:calc(env(safe-area-inset-bottom) + 16px);gap:8px}
+  .hud-acts .pill{min-height:44px;padding:0 14px}
+  .hud-menu{gap:12px;top:calc(50% + 24px)}
+  .picks{grid-template-columns:1fr;gap:12px}
+  .pick{flex-direction:row;align-items:center;padding:12px;font-size:12px}
+  .pick canvas{width:42%;height:clamp(84px,15vh,112px);flex:none}
+  .pick b{font-size:15px}
+}
+/* Orbit Sling on a phone held sideways: the two choices stay side by side with smaller pictures, the words move up,
+   no help line, and the buttons sit lower */
+@media (max-height:500px){
+  .hud-top{top:calc(env(safe-area-inset-top) + 20px);width:auto;white-space:nowrap}
+  .hud-row{top:calc(env(safe-area-inset-top) + 40px)}
+  .hud-msg:not(.card){top:calc(env(safe-area-inset-top) + 92px)}
+  .hud-menu{gap:8px}
+  .picks{grid-template-columns:repeat(3,1fr)}
+  .pick{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+  .pick canvas{width:100%;height:72px;flex:none}
+  .hud-help{display:none}
+  .hud-acts{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+}
