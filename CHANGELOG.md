@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.0.4 (25 Dec 2026)
+- Intro: the lines under the name fade in one right after the other, without the long wait in between
+
 ## v2.0.3 (24 Dec 2026)
 The worlds catch the light.
 

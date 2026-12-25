@@ -18,7 +18,7 @@ NK.term = (function () {
   // Dates as read aloud, never split over two lines: "Nov 2025 –" is "since Nov 2025", "– 2025" is "2025".
   const when = NK.when = (w) => w.replace(/^(.*\S)\s*–$/, "since $1").replace(/^–\s*/, "").replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");   // a dash may break a line even before a hard space
   const tie = (s) => s.replace(/ (\S+)$/, "\u00a0$1");              // no word left alone on a last line
-  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.3"
+  const V = (document.currentScript && new URL(document.currentScript.src).search) || "";   // "?v=2.0.4"
 
   // ---------- filesystem built from data ----------
   const worlds = D.worlds;

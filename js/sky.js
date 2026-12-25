@@ -675,11 +675,9 @@ NK.sky = (function () {
     if (els[0].offsetParent) beats.push(typeBeat(els[0], "./hello", 24), wait(210));      // phones leave ./hello out
     beats.push(typeBeat(els[1], P.intro[0], 22), wait(200, () => caret.classList.add("idle")),
       typeBeat(els[2], P.intro[1], 52), wait(150, () => caret.classList.add("idle")));    // slower: the name is the point
-    // the facts, one at a time, each held for as long as it takes to read (on phones "Open to" is one of them)
-    for (const line of document.querySelectorAll(".bio-l")) {
-      if (!line.offsetParent) continue;
-      beats.push(say(readMs(line.textContent), () => { caret.classList.remove("on", "idle"); line.classList.add("up"); }));
-    }
+    // the facts fade in one right after the other, then a breath to take them in (on phones "Open to" is one of them)
+    const facts = [...document.querySelectorAll(".bio-l")].filter((l) => l.offsetParent);
+    facts.forEach((line, k) => beats.push(say(k < facts.length - 1 ? 350 : 900, () => { caret.classList.remove("on", "idle"); line.classList.add("up"); })));
     beats.push(typeBeat(els[3], P.sparkLine, 22));                                        // hands the eye from left to right
     beats[beats.length - 1].first = () => document.body.classList.add("facts-up");
     beats.push(wait(200, () => { colonEl.classList.add("on"); measure(); caret.classList.add("idle"); }));

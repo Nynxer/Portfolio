@@ -164,6 +164,7 @@ body:not(.intro) .hero .prompt .p-user,body:not(.intro) .hero .prompt #ty-cmd{co
 .bio{margin:clamp(24px,3.6vh,32px) 0 0;white-space:nowrap;font-size:16px;line-height:1.5;color:var(--text-2)}
 /* the lines hold their place from the start and only fade in: text never moves once it is on screen */
 .bio-l{display:block;opacity:0;transition:opacity .25s var(--ease-out)}
+body.playing .bio-l{transition-duration:.5s}
 body.bio-on .bio-l,body.playing .bio-l.up{opacity:1}
 body.bio-on .bio-l.d1{transition-delay:.05s}
 body.bio-on .bio-l.d2{transition-delay:.1s}
